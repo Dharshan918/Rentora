@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F5F6FC;
+    color: #171A2F;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Custom interactive classes */
+.btn-primary {
+  @apply bg-rentora-indigo text-white font-medium px-5 py-2.5 rounded-xl hover:bg-opacity-95 active:scale-[0.98] transition-all min-h-[44px] flex items-center justify-center gap-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-rentora-indigo focus:ring-offset-2;
+}
+
+.btn-secondary {
+  @apply bg-white border border-gray-200 text-rentora-midnight font-medium px-5 py-2.5 rounded-xl hover:bg-gray-50 active:scale-[0.98] transition-all min-h-[44px] flex items-center justify-center gap-2 shadow-sm focus:outline-none focus:ring-2 focus:ring-rentora-lavender focus:ring-offset-2;
+}
+
+.input-field {
+  @apply w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-rentora-midnight placeholder-rentora-slate/60 focus:outline-none focus:ring-2 focus:ring-rentora-indigo focus:border-transparent transition-all min-h-[44px];
+}
+
+.card {
+  @apply bg-white rounded-card border border-gray-100 shadow-subtle p-5;
+}
