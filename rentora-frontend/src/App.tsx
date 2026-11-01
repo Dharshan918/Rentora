@@ -8,16 +8,38 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { MarketplacePage } from './pages/MarketplacePage';
+import { ProductDetailsPage } from './pages/ProductDetailsPage';
+import { ListingWizardPage } from './pages/ListingWizardPage';
+import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
+import { AdminModerationPage } from './pages/AdminModerationPage';
 
 // Protected Route Guard
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole?: string }> = ({ 
+  children, 
+  requiredRole 
+}) => {
+  const { isAuthenticated, isLoading, profile } = useAuth();
+  
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-rentora-cloud">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-3 border-rentora-indigo border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-sm font-medium text-rentora-slate">Loading session...</span>
+        </div>
+      </div>
+    );
   }
+
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
+
+  if (requiredRole && !profile?.roles.some(r => r.includes(requiredRole))) {
+    return <Navigate to="/" replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -25,11 +47,15 @@ export const AppContent: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-rentora-cloud">
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 pb-16 md:pb-0">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/marketplace" element={<MarketplacePage />} />
+          <Route path="/explore" element={<Navigate to="/marketplace" replace />} />
+          <Route path="/products/:id" element={<ProductDetailsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          
           <Route
             path="/profile"
             element={
@@ -38,7 +64,40 @@ export const AppContent: React.FC = () => {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="/listings/new"
+            element={
+              <ProtectedRoute requiredRole="OWNER">
+                <ListingWizardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/listings/:id/edit"
+            element={
+              <ProtectedRoute requiredRole="OWNER">
+                <ListingWizardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/owner/listings"
+            element={
+              <ProtectedRoute requiredRole="OWNER">
+                <OwnerDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/moderation"
+            element={
+              <ProtectedRoute requiredRole="ADMIN">
+                <AdminModerationPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route path="*" element={<Navigate to="/marketplace" replace />} />
         </Routes>
       </main>
       <Footer />

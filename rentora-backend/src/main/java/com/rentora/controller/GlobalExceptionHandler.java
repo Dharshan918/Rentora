@@ -4,6 +4,7 @@ import com.rentora.dto.ApiErrorResponse;
 import com.rentora.dto.FieldErrorItem;
 import com.rentora.exception.DuplicateEmailException;
 import com.rentora.exception.InvalidTokenException;
+import com.rentora.exception.PolicyViolationException;
 import com.rentora.exception.ResourceNotFoundException;
 import com.rentora.exception.UnauthorizedActionException;
 import org.slf4j.Logger;
@@ -48,6 +49,27 @@ public class GlobalExceptionHandler {
                 "Validation failed for one or more fields",
                 getTraceId(),
                 errors
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler(PolicyViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handlePolicyViolation(PolicyViolationException ex) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                "POLICY_VIOLATION",
+                ex.getMessage(),
+                getTraceId(),
+                ex.getFieldErrors()
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(response);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiErrorResponse> handleIllegalState(IllegalStateException ex) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                "ILLEGAL_STATE",
+                ex.getMessage(),
+                getTraceId()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }

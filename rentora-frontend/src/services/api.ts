@@ -1,4 +1,15 @@
 import { AuthResponse, UserProfile, Address, ApiError } from '../types/auth';
+import { 
+  Category, 
+  ProductSummary, 
+  ProductDetail, 
+  ProductImage, 
+  AvailabilityRange, 
+  ProductSearchParams, 
+  PagedResult,
+  ProductCreateRequest,
+  ProductUpdateRequest
+} from '../types/product';
 
 const API_BASE = '/api/v1';
 
@@ -75,6 +86,10 @@ class ApiService {
       throw errorData;
     }
 
+    if (response.status === 204) {
+      return {} as T;
+    }
+
     return response.json();
   }
 
@@ -145,6 +160,141 @@ class ApiService {
 
   async getAddresses(): Promise<Address[]> {
     return this.request<Address[]>('/users/me/addresses');
+  }
+
+  // Categories
+  async getCategories(): Promise<Category[]> {
+    return this.request<Category[]>('/categories');
+  }
+
+  async getFlatCategories(): Promise<Category[]> {
+    return this.request<Category[]>('/categories/flat');
+  }
+
+  async createCategory(data: { name: string; slug: string; parentId?: string; description?: string; icon?: string }): Promise<Category> {
+    return this.request<Category>('/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Products
+  async searchProducts(params: ProductSearchParams = {}): Promise<PagedResult<ProductSummary>> {
+    const query = new URLSearchParams();
+    if (params.q) query.set('q', params.q);
+    if (params.category) query.set('category', params.category);
+    if (params.minPrice !== undefined) query.set('minPrice', params.minPrice.toString());
+    if (params.maxPrice !== undefined) query.set('maxPrice', params.maxPrice.toString());
+    if (params.condition) query.set('condition', params.condition);
+    if (params.city) query.set('city', params.city);
+    if (params.area) query.set('area', params.area);
+    if (params.lat !== undefined) query.set('lat', params.lat.toString());
+    if (params.lng !== undefined) query.set('lng', params.lng.toString());
+    if (params.radiusKm !== undefined) query.set('radiusKm', params.radiusKm.toString());
+    if (params.startDate) query.set('startDate', params.startDate);
+    if (params.endDate) query.set('endDate', params.endDate);
+    if (params.sortBy) query.set('sortBy', params.sortBy);
+    if (params.page !== undefined) query.set('page', params.page.toString());
+    if (params.size !== undefined) query.set('size', params.size.toString());
+
+    return this.request<PagedResult<ProductSummary>>(`/products?${query.toString()}`);
+  }
+
+  async getProducts(params: ProductSearchParams = {}): Promise<PagedResult<ProductSummary>> {
+    return this.searchProducts(params);
+  }
+
+  async getProduct(productId: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/products/${productId}`);
+  }
+
+  async createDraft(data: ProductCreateRequest): Promise<ProductDetail> {
+    return this.request<ProductDetail>('/products', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateProduct(productId: string, data: ProductUpdateRequest): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/products/${productId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async submitListing(productId: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/products/${productId}/submit`, {
+      method: 'POST',
+    });
+  }
+
+  async pauseListing(productId: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/products/${productId}/pause`, {
+      method: 'POST',
+    });
+  }
+
+  async resumeListing(productId: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/products/${productId}/resume`, {
+      method: 'POST',
+    });
+  }
+
+  async uploadImage(productId: string, file: File): Promise<ProductImage> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.request<ProductImage>(`/products/${productId}/images`, {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
+  async deleteImage(productId: string, imageId: string): Promise<void> {
+    return this.request<void>(`/products/${productId}/images/${imageId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async reorderImages(productId: string, imageIds: string[]): Promise<void> {
+    return this.request<void>(`/products/${productId}/images/order`, {
+      method: 'PUT',
+      body: JSON.stringify(imageIds),
+    });
+  }
+
+  async getAvailability(productId: string, from?: string, to?: string): Promise<AvailabilityRange[]> {
+    const query = new URLSearchParams();
+    if (from) query.set('from', from);
+    if (to) query.set('to', to);
+    return this.request<AvailabilityRange[]>(`/products/${productId}/availability?${query.toString()}`);
+  }
+
+  async setAvailability(productId: string, ranges: AvailabilityRange[]): Promise<AvailabilityRange[]> {
+    return this.request<AvailabilityRange[]>(`/products/${productId}/availability`, {
+      method: 'PUT',
+      body: JSON.stringify(ranges),
+    });
+  }
+
+  async getOwnerProducts(): Promise<ProductSummary[]> {
+    return this.request<ProductSummary[]>('/owner/products');
+  }
+
+  async getAdminPendingProducts(page = 0, size = 12): Promise<PagedResult<ProductSummary>> {
+    return this.request<PagedResult<ProductSummary>>(`/admin/products?page=${page}&size=${size}`);
+  }
+
+  async approveProduct(productId: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/admin/products/${productId}/approve`, {
+      method: 'POST',
+    });
+  }
+
+  async rejectProduct(productId: string, reason: string): Promise<ProductDetail> {
+    return this.request<ProductDetail>(`/admin/products/${productId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
   }
 }
 

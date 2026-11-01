@@ -9,7 +9,8 @@ import {
   Menu, 
   X,
   Compass,
-  PlusCircle
+  PlusCircle,
+  Package
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -49,14 +50,26 @@ export const Navbar: React.FC = () => {
 
             {/* Desktop Navigation Links */}
             <nav className="hidden md:flex items-center gap-6">
-              <Link to="/" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
+              <Link to="/marketplace" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
                 <Compass className="w-4 h-4 text-rentora-slate" />
-                Explore
+                Browse Market
               </Link>
               {isAuthenticated && isOwner && (
-                <Link to="/listings/new" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
-                  <PlusCircle className="w-4 h-4 text-rentora-teal" />
-                  List an Item
+                <>
+                  <Link to="/owner/listings" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
+                    <Package className="w-4 h-4 text-rentora-slate" />
+                    My Listings
+                  </Link>
+                  <Link to="/listings/new" className="text-sm font-medium text-rentora-indigo hover:text-rentora-midnight transition-colors flex items-center gap-1.5 font-semibold">
+                    <PlusCircle className="w-4 h-4 text-rentora-teal" />
+                    List an Item
+                  </Link>
+                </>
+              )}
+              {isAuthenticated && isAdmin && (
+                <Link to="/admin/moderation" className="text-sm font-medium text-rentora-coral hover:text-rentora-midnight transition-colors flex items-center gap-1.5 font-semibold">
+                  <ShieldCheck className="w-4 h-4 text-rentora-coral" />
+                  Moderation Queue
                 </Link>
               )}
             </nav>
@@ -79,9 +92,9 @@ export const Navbar: React.FC = () => {
                   </button>
 
                   {roleDropdownOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-card shadow-elevated border border-gray-100 py-1 z-50">
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-card shadow-elevated border border-gray-100 py-1 z-50 animate-in fade-in slide-in-from-top-1">
                       <div className="px-3 py-2 text-xs font-semibold text-rentora-slate border-b border-gray-100">
-                        Switch Workspace Mode
+                        Switch Mode
                       </div>
                       <button
                         onClick={() => { setActiveRole('RENTER'); setRoleDropdownOpen(false); }}
@@ -95,7 +108,7 @@ export const Navbar: React.FC = () => {
                           onClick={() => { setActiveRole('OWNER'); setRoleDropdownOpen(false); }}
                           className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 hover:bg-rentora-cloud ${activeRole === 'OWNER' ? 'font-semibold text-rentora-indigo' : 'text-rentora-midnight'}`}
                         >
-                          <PlusCircle className="w-4 h-4" />
+                          <Package className="w-4 h-4 text-rentora-indigo" />
                           Owner Mode
                         </button>
                       )}
@@ -165,14 +178,41 @@ export const Navbar: React.FC = () => {
       {menuOpen && (
         <div className="md:hidden bg-white border-b border-gray-100 px-4 pt-2 pb-4 space-y-2">
           <Link
-            to="/"
+            to="/marketplace"
             onClick={() => setMenuOpen(false)}
             className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
           >
-            Explore Listings
+            Browse Marketplace
           </Link>
           {isAuthenticated ? (
             <>
+              {isOwner && (
+                <>
+                  <Link
+                    to="/owner/listings"
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+                  >
+                    My Listings Dashboard
+                  </Link>
+                  <Link
+                    to="/listings/new"
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-indigo hover:bg-rentora-cloud font-semibold"
+                  >
+                    + Create New Listing
+                  </Link>
+                </>
+              )}
+              {isAdmin && (
+                <Link
+                  to="/admin/moderation"
+                  onClick={() => setMenuOpen(false)}
+                  className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-coral hover:bg-rentora-cloud font-semibold"
+                >
+                  🛡️ Admin Moderation Queue
+                </Link>
+              )}
               <Link
                 to="/profile"
                 onClick={() => setMenuOpen(false)}
