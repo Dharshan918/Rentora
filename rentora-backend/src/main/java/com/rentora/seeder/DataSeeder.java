@@ -128,6 +128,28 @@ public class DataSeeder implements CommandLineRunner {
         map.put("cycling", saveCatIfMissing("Bicycles & Cycling", "cycling", "Road bikes, mountain bikes, and helmets", "Bike", sports, 2));
         map.put("cleaning", saveCatIfMissing("Cleaning Gear", "cleaning", "Pressure washers and steam cleaners", "Sparkles", appliances, 1));
 
+        // Additional 24+ Top Rented Categories (FR-39)
+        saveCatIfMissing("Musical Instruments", "musical-instruments", "Guitars, keyboards, drums, violins and amplifiers", "Music", null, 8);
+        saveCatIfMissing("Medical Equipments", "medical-equipments", "Wheelchairs, oxygen concentrators, hospital beds and monitors", "HeartPulse", null, 9);
+        saveCatIfMissing("Laptops & Computers", "laptops-computers", "MacBooks, gaming laptops, monitors and workstations", "Laptop", null, 10);
+        saveCatIfMissing("Fitness & Sports", "fitness-sports", "Treadmills, spin bikes, dumbbells and sports equipment", "Dumbbell", null, 11);
+        saveCatIfMissing("Cameras & Lenses", "cameras-lenses", "DSLRs, mirrorless cameras, prime lenses, gimbals and lights", "Camera", null, 12);
+        saveCatIfMissing("Kids Utilities & Toys", "kids-utilities-toys", "Strollers, car seats, battery cars and activity sets", "Baby", null, 13);
+        saveCatIfMissing("Biking & Hiking Gears", "biking-hiking-gears", "Trek tents, rucksacks, GPS watches and mountain cycles", "Compass", null, 14);
+        saveCatIfMissing("Drones", "drones", "4K aerial drones, FPV goggles, extra batteries and controllers", "Send", null, 15);
+        saveCatIfMissing("Gaming Consoles", "gaming-consoles", "PlayStation 5, Xbox Series X, VR headsets and racing rigs", "Gamepad2", null, 16);
+        saveCatIfMissing("Wedding & Events", "wedding-events", "Stage decor, backdrop lighting, shamiyana and chairs", "Sparkles", null, 17);
+        saveCatIfMissing("Generators & Power", "generators-power", "Silent diesel generators, inverter batteries and portable power stations", "Zap", null, 18);
+        saveCatIfMissing("Automobiles & Scooters", "automobiles-scooters", "Electric two-wheelers, road bikes, city scooters and cars", "Car", null, 19);
+        saveCatIfMissing("Machines & Tools", "machines-tools", "Drills, polishers, pressure washers, welding sets and ladders", "Wrench", null, 20);
+        saveCatIfMissing("Vending Machines", "vending-machines", "Snack and beverage automated vending units for offices/events", "ShoppingBag", null, 21);
+        saveCatIfMissing("Mobile Washrooms", "mobile-washrooms", "Sanitary mobile restroom trailers for outdoor shoots & gatherings", "Shield", null, 22);
+        saveCatIfMissing("Party & DJ Sound", "party-dj-sound", "PA systems, subwoofers, DJ mixers and disco lighting", "Radio", null, 23);
+        saveCatIfMissing("Costumes & Fashion", "costumes-fashion", "Designer lehengas, tuxedos, theatrical props and costumes", "Scissors", null, 24);
+        saveCatIfMissing("Office & Workspace", "office-workspace", "Standing desks, conference chairs and whiteboard stands", "Briefcase", null, 25);
+        saveCatIfMissing("Water Sports", "water-sports", "Inflatable kayaks, life vests, paddle boards and snorkel sets", "Waves", null, 26);
+        saveCatIfMissing("Heavy Gardening", "heavy-gardening", "Lawn mowers, leaf blowers, hedge trimmers and earth augers", "TreePine", null, 27);
+
         return map;
     }
 

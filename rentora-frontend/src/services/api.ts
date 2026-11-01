@@ -27,6 +27,9 @@ import {
   PolicyRagResponse,
   AiRecommendationResponse
 } from '../types/ai';
+import { CmsHomeResponse, CmsCity } from '../types/cms';
+import { LocationResolveResponse } from '../types/location';
+import { Order } from '../types/order';
 
 const API_BASE = '/api/v1';
 
@@ -422,6 +425,50 @@ class ApiService {
     if (city) params.append('city', city);
     const qs = params.toString();
     return this.request<AiRecommendationResponse>(`/ai/recommendations${qs ? `?${qs}` : ''}`);
+  }
+
+  // CMS & Location (Slice A)
+  async getHomeCms(): Promise<CmsHomeResponse> {
+    return this.request<CmsHomeResponse>('/cms/home');
+  }
+
+  async getCities(): Promise<CmsCity[]> {
+    return this.request<CmsCity[]>('/cms/cities');
+  }
+
+  async resolveLocation(pincode?: string, lat?: number, lng?: number): Promise<LocationResolveResponse> {
+    const params = new URLSearchParams();
+    if (pincode) params.append('pincode', pincode);
+    if (lat != null) params.append('lat', lat.toString());
+    if (lng != null) params.append('lng', lng.toString());
+    const qs = params.toString();
+    return this.request<LocationResolveResponse>(`/locations/resolve${qs ? `?${qs}` : ''}`);
+  }
+
+  // Search Typeahead & Suggestions (FR-27)
+  async getSearchSuggestions(q: string): Promise<{ keywordSuggestions: string[]; matchedCategories: any[]; matchedProducts: any[] }> {
+    return this.request<{ keywordSuggestions: string[]; matchedCategories: any[]; matchedProducts: any[] }>(`/search/suggest?q=${encodeURIComponent(q)}`);
+  }
+
+  async getPopularSearches(): Promise<string[]> {
+    return this.request<string[]>('/search/popular');
+  }
+
+  async submitProductSuggestion(data: { productName: string; categoryHint?: string; city?: string; notes?: string }): Promise<any> {
+    return this.request<any>('/search/suggestions', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Orders / My Rentals (FR-40)
+  async getOrders(status?: string): Promise<Order[]> {
+    const qs = status && status !== 'ALL' ? `?status=${status}` : '';
+    return this.request<Order[]>(`/orders${qs}`);
+  }
+
+  async getOrder(id: string): Promise<Order> {
+    return this.request<Order>(`/orders/${id}`);
   }
 }
 

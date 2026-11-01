@@ -1,9 +1,12 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { LocationProvider } from './context/LocationContext';
 import { Navbar } from './components/layout/Navbar';
 import { BottomNav } from './components/layout/BottomNav';
 import { Footer } from './components/layout/Footer';
+import { LocationModal } from './components/location/LocationModal';
+import { SupportChatPill } from './components/common/SupportChatPill';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -14,6 +17,8 @@ import { ListingWizardPage } from './pages/ListingWizardPage';
 import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { AdminModerationPage } from './pages/AdminModerationPage';
 import { RenterBookingsPage } from './pages/RenterBookingsPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { CityLandingPage } from './pages/CityLandingPage';
 import { AiChatDrawer } from './components/ai/AiChatDrawer';
 
 // Protected Route Guard
@@ -54,6 +59,7 @@ export const AppContent: React.FC = () => {
           <Route path="/" element={<HomePage />} />
           <Route path="/marketplace" element={<MarketplacePage />} />
           <Route path="/explore" element={<Navigate to="/marketplace" replace />} />
+          <Route path="/c/:citySlug" element={<CityLandingPage />} />
           <Route path="/products/:id" element={<ProductDetailsPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -63,6 +69,14 @@ export const AppContent: React.FC = () => {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <ProtectedRoute>
+                <OrdersPage />
               </ProtectedRoute>
             }
           />
@@ -110,7 +124,16 @@ export const AppContent: React.FC = () => {
           <Route path="*" element={<Navigate to="/marketplace" replace />} />
         </Routes>
       </main>
+      
+      {/* AI Assistant Drawer (bottom-right) */}
       <AiChatDrawer />
+
+      {/* Floating WhatsApp Customer Support Pill (bottom-left, FR-37) */}
+      <SupportChatPill />
+
+      {/* Global Location Selector Modal (FR-23) */}
+      <LocationModal />
+
       <Footer />
       <BottomNav />
     </div>
@@ -121,7 +144,9 @@ export const App: React.FC = () => {
   return (
     <Router>
       <AuthProvider>
-        <AppContent />
+        <LocationProvider>
+          <AppContent />
+        </LocationProvider>
       </AuthProvider>
     </Router>
   );

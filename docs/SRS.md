@@ -680,3 +680,181 @@ rentora/
 - PostgreSQL documentation — transactions, indexes and range types.
 - OpenAPI Specification — API documentation.
 - NIST AI Risk Management Framework — AI risk governance.
+
+
+# 19. Change Request CR-01 — Marketplace UX Overhaul & Extended Features
+
+## 19.1 Revision History
+
+| Version | Date | Description | Author | Status |
+|:---|:---|:---|:---|:---|
+| **v1.0** | 2026-11-01 | Baseline SRS covering FR-01 through FR-22 (Phases 1 to 4) | Rentora Engineering Team | Approved |
+| **v1.1** | 2026-11-01 | CR-01: UX overhaul, location selector, OTP & Google auth, multi-item cart & 2-step checkout, tiered pricing, wishlist, delivery, damage protection, KYC, waitlist, support entry points, 24+ categories | Rentora Engineering Team | Approved |
+
+---
+
+## 19.2 New Functional Requirements (FR-23 to FR-40)
+
+### FR-23: Location Selector (Priority: P0)
+Header displays current city and pincode with dropdown/modal to change it via manual pincode entry or "Use My Location" (HTML5 geolocation with explicit consent). Selection is stored in user profile (if authenticated) or `localStorage`. Selection filters product discovery, distance calculations, and the "Available in / Deliver to" tag. Dedicated city landing pages available at `/c/{city-slug}`.
+
+### FR-24: Mobile-Number OTP & Social Authentication (Priority: P0)
+Unified login/sign-up modal with +91 mobile input, mandatory Terms & Conditions / Privacy Policy acknowledgment, and "Send OTP" action, complemented by Google OAuth and Email/Password alternatives. OTP service utilizes an `OtpProvider` adapter (default: local console/dev provider; SMS gateway pluggable).
+- **Security & Privacy**: 6-digit random OTP, BCrypt/SHA-256 hashed at rest, 5-minute TTL, max 3 verification attempts, 60-second resend cooldown, per-phone and per-IP rate limiting, zero plain-text logging.
+- Existing email+password authentication (FR-01) is preserved. Multiple identity providers (Phone, Email, Google) can be linked to a single `User` entity.
+
+### FR-25: Home Page Redesign & Lightweight CMS (Priority: P0)
+- **Header**: Sticky navigation with brand logo, location selector, typeahead search bar, quick category links, wishlist button with count badge, My Rentals / Orders shortcut, and login/avatar menu.
+- **Hero Banner Carousel**: Interactive banner carousel supporting admin-managed promotional banners, seasonal/festive campaigns, and promo-code highlight bars.
+- **Content Rails**: "Popular Categories" icon-tile grid, "Top Rented Categories" with "View All", "List your item and start earning" CTA partner banner, "Trending Rentals", and "Recently Added" rails.
+- **Trust, FAQs & Footer**: "How Trust Works" 3-step security explainer, FAQ accordion with "Still have questions?" card, and rich footer featuring company links, served cities, category links, legal/trust policies, and social links.
+- **Admin CMS**: Lightweight CMS backend allowing administrators to create, update, and reorder banners, FAQs, cities, and footer links without code deployment.
+
+### FR-26: Mobile-First Navigation & Progressive Web App (Priority: P1)
+- **Bottom Navigation (<768px)**: Fixed 4-tab bar: `Home`, `Rent` (Marketplace), `Lend` (Listing Wizard), and `My Rentals`.
+- **Installable PWA**: Real PWA implementation including `manifest.json`, Web App Service Worker with cache-first strategy for static assets, network-first for APIs, and an offline fallback page. Replace static "Download App" banners with native "Install Rentora" prompts.
+
+### FR-27: Search Overlay & Live Typeahead (Priority: P0)
+Modal search overlay triggered from the header search bar:
+- Live typeahead keyword suggestions (instant DB prefix/full-text match, zero-AI dependency).
+- Popular platform searches and user's recent search history (stored locally/per-user).
+- Top product recommendations and featured categories.
+- "Suggest a product" submission modal when search yields zero results; submissions stored in `product_suggestions` table for admin market demand review.
+
+### FR-28: Wishlist & Real Social Proof Discovery (Priority: P0)
+- Heart icon toggle on product cards and detail pages; dedicated `/wishlist` management page.
+- "Recently Viewed Products" carousel persisted across sessions.
+- "Similar products people viewed" rail on product detail pages (content-based category/tag similarity).
+- Real social-proof badges: "Rented N times this month" (strictly computed from verified non-cancelled `bookings` records; zero fabricated metrics). Condition badges and "New" listing tags.
+
+### FR-29: Rental Date Picker Modal (Priority: P0)
+Interactive 2-month range calendar:
+- Booked dates and owner-blocked dates disabled in real time via `/api/v1/products/{id}/availability`.
+- Start date, end date, and chargeable rental days calculation.
+- Configurable free delivery/pickup day offset note when owner delivery is enabled.
+- Long-duration savings banner. Server remains authoritative on date overlap and pricing calculations.
+
+### FR-30: Tiered Pricing, Tenures & Product Bundles (Priority: P0)
+- Listings define daily, weekly, and monthly rates with long-duration discount tiers (e.g. 3+ days: 5%, 7+ days: 10%, 30+ days: 15%, capped at 20%).
+- Tenure selector on product page (1 Day, 3 Days, 7 Days, 1 Month, etc.) with real strike-through price when a discount applies.
+- Clear "Price includes GST" breakdown computed server-side.
+- Optional product bundles/variants (e.g. "Console + 2 Controllers", "Body only" vs "Body + Kit Lens") with variant-specific pricing and availability tracking.
+
+### FR-31: Multi-Item Cart & Two-Step Checkout (Priority: P0)
+Multi-item cart supporting grouped rental checkout:
+- **Step 1: Cart Review**: Item list, tenure adjustments, damage protection toggle, coupon code field, and transparent "Cart Total" cost summary.
+- **Cost Summary Breakdown**: Refundable Security Deposit (green `[Refundable]` badge), Platform Service Fee (blue `[Non-Refundable]` badge), Net Rent, Applicable GST, Coupon Discount, and prominent Electric Indigo "To Pay Now" bar.
+- **Step 2: Delivery Address & Slot**: Delivery vs self-pickup selection, address confirmation, floor/lift availability, and delivery slot preference.
+- **Order Grouping**: One parent `Order` groups multiple item `Bookings`; individual booking exclusion constraints and row-locks are preserved so double-booking prevention remains bulletproof.
+- Server recomputes all totals; client-supplied prices are strictly rejected.
+
+### FR-32: Coupons & Promo Codes (Priority: P1)
+Admin-managed promotional coupons:
+- Validation rules: Flat amount or percentage discount, minimum cart value, maximum discount cap, usage limit per user, global redemption limit, category scope, and validity window.
+- "View Available Coupons" slider in the cart drawer.
+- Server-side atomic redemption with audit logging; duplicate or concurrent redemptions blocked.
+
+### FR-33: Optional Delivery & Pickup Service (Priority: P1)
+P2P owner-provided delivery options:
+- Owners can opt into offering delivery on a listing, defining flat delivery fee, maximum delivery radius (km), and delivery time slots.
+- Checkout prompts renter for delivery address, floor number, lift availability, and preferred slot.
+- Handover workflow requires dual confirmation (OTP or in-app check-off) tied into condition inspection photos.
+
+### FR-34: Rentora Protect Damage Waiver Add-On (Priority: P1)
+Optional damage protection add-on:
+- Configurable fee (e.g. 5–8% of net rent) reducing renter's accidental damage liability up to a maximum platform cap (e.g. ₹10,000).
+- Transparent terms displayed during checkout: covers accidental cosmetic and minor structural damage; explicitly excludes gross negligence, water immersion, and theft.
+- Grounded in official policy documents and integrated with the dispute resolution workflow.
+
+### FR-35: KYC Verification (Priority: P1)
+Two-sided identity verification for renters and owners:
+- Flow: Government ID document upload (Aadhaar / Driving License / Passport) + live selfie verification via `KycProvider` (manual admin review default).
+- Statuses: `NOT_STARTED`, `PENDING_REVIEW`, `VERIFIED`, `REJECTED`.
+- Verified user badge displayed on profiles and public listings. Configurable order value threshold (e.g. orders > ₹5,000 require completed KYC).
+- **Privacy & Compliance**: ID numbers masked/tokenized; documents stored in private MinIO/S3 bucket with encrypted keys; view actions logged in audit table; admin-only access.
+
+### FR-36: Waitlist & "Vote to Launch" (Priority: P2)
+Demand generation for unavailable products/categories in specific cities:
+- "Vote to Launch" CTA on out-of-stock items or unserviced cities.
+- Real-time progress bar (e.g. "362 / 1,000 votes to launch").
+- Automatic notification dispatch to waitlisted users when matching inventory is published.
+
+### FR-37: Customer Support Entry Points (Priority: P0)
+- Floating "Chat with Us" action button with configurable WhatsApp integration and operating hours disclosure.
+- Help Center & FAQ portal with real-time topic search.
+- Embedded Policy RAG Assistant drawer for instant, grounded policy inquiries without human agent dependency.
+
+### FR-38: Partner / "Lend with Rentora" Onboarding (Priority: P1)
+Dedicated `/lend` landing page:
+- Peer-to-peer lender earnings calculator based on equipment category and replacement value.
+- Trust and insurance guarantees overview.
+- Guided 1-click transition into the Listing Wizard with pre-populated AI listing draft assistance.
+
+### FR-39: Expanded Categories (Priority: P0)
+Seed at least 24 top rental categories with bespoke SVG icon-tile art:
+1. Home Appliances, 2. Furniture, 3. Musical Instruments, 4. Medical Equipment, 5. Laptops & Computers, 6. Electronics & AV, 7. Fitness & Gym Gear, 8. Cameras & Lenses, 9. Kids Utilities & Toys, 10. Biking & Hiking Gear, 11. Drones & Aerial, 12. Gaming Consoles, 13. Wedding & Events, 14. Generators & Power, 15. Automobiles & Scooters, 16. Power Tools & Machinery, 17. Books & Media, 18. Projectors & Screens, 19. Party & DJ Sound, 20. Costumes & Fashion, 21. Camping & Tents, 22. Office & Workspace, 23. Water Sports, 24. Heavy Gardening.
+- Enforce category-specific policies (e.g. medical equipment requires disclaimer; vehicles require driving license check).
+
+### FR-40: My Rentals & Orders Dashboard (Priority: P0)
+Comprehensive `/orders` and `/bookings` interface:
+- Status tabs: `Upcoming`, `Active`, `Completed`, `Cancelled`.
+- Rich cards showing item thumbnail, rental dates, owner details, delivery status, and status chips.
+- Contextual primary action buttons: `Pay Balance`, `View Delivery Slot`, `Inspect & Pickup`, `Initiate Return`, `Download Invoice (PDF)`.
+
+---
+
+## 19.3 New Use Cases
+
+- **UC-18: Multi-Item Cart Checkout & Order Placement**: Renter adds multiple items across different owners, reviews itemized tenures, selects damage protection and coupon, selects delivery address, and completes payment in a single atomic transaction.
+- **UC-19: Location Selection & Pincode Resolution**: User selects Bangalore / 560038 via header modal; catalog filters automatically and displays distance estimations.
+- **UC-20: Phone OTP Authentication**: Renter inputs Indian phone number, receives 6-digit OTP, verifies within 5 minutes, and logs in seamlessly.
+- **UC-21: Wishlist & Social Proof Discovery**: Renter saves items to wishlist, sees authentic monthly rental frequency, and browses similar products viewed by peers.
+- **UC-22: Tiered Tenure Rental Booking**: Renter selects 1-Month tenure on a camera, receives a 15% long-term discount, and views GST breakdown.
+- **UC-23: Coupon Code Application**: Renter enters promo code `RENTORA100`, backend verifies eligibility, applies ₹100 discount, and decrements usage count idempotently.
+- **UC-24: Optional Delivery & Slot Selection**: Owner enables ₹150 delivery within 10 km; renter enters flat/floor and selects 10 AM - 1 PM delivery slot.
+- **UC-25: KYC Document Submission & Verification**: High-value renter uploads Aadhaar front/back and selfie; admin reviews and approves in moderation dashboard, awarding `VERIFIED` badge.
+
+---
+
+## 19.4 New Database Tables & Schemas
+
+1. `carts` (`cart_id UUID PK`, `user_id UUID FK`, `session_token VARCHAR`, `created_at`, `updated_at`)
+2. `cart_items` (`item_id UUID PK`, `cart_id UUID FK`, `product_id UUID FK`, `variant_id UUID FK NULL`, `start_date DATE`, `end_date DATE`, `tenure_days INT`, `protect_selected BOOLEAN`, `created_at`)
+3. `orders` (`order_id UUID PK`, `user_id UUID FK`, `order_number VARCHAR UNIQUE`, `total_rent NUMERIC`, `total_deposit NUMERIC`, `total_fee NUMERIC`, `total_tax NUMERIC`, `discount_amount NUMERIC`, `final_amount NUMERIC`, `status VARCHAR`, `created_at`)
+4. `order_items` (`order_item_id UUID PK`, `order_id UUID FK`, `booking_id UUID FK`, `product_id UUID FK`, `daily_price NUMERIC`, `tenure_days INT`, `rent_amount NUMERIC`, `deposit_amount NUMERIC`)
+5. `coupons` (`coupon_id UUID PK`, `code VARCHAR UNIQUE`, `discount_type VARCHAR`, `discount_value NUMERIC`, `min_order_value NUMERIC`, `max_discount NUMERIC`, `usage_limit INT`, `used_count INT`, `valid_from TIMESTAMPTZ`, `valid_until TIMESTAMPTZ`, `is_active BOOLEAN`)
+6. `coupon_redemptions` (`redemption_id UUID PK`, `coupon_id UUID FK`, `user_id UUID FK`, `order_id UUID FK`, `redeemed_at TIMESTAMPTZ`)
+7. `wishlists` (`wishlist_id UUID PK`, `user_id UUID FK`, `product_id UUID FK`, `created_at TIMESTAMPTZ`, UNIQUE(`user_id`, `product_id`))
+8. `recent_searches` (`search_id UUID PK`, `user_id UUID FK NULL`, `session_token VARCHAR`, `query_text VARCHAR`, `created_at TIMESTAMPTZ`)
+9. `recently_viewed` (`view_id UUID PK`, `user_id UUID FK NULL`, `product_id UUID FK`, `viewed_at TIMESTAMPTZ`)
+10. `price_tiers` (`tier_id UUID PK`, `product_id UUID FK`, `min_days INT`, `discount_percentage NUMERIC`, `created_at TIMESTAMPTZ`)
+11. `product_variants` (`variant_id UUID PK`, `product_id UUID FK`, `name VARCHAR`, `sku VARCHAR`, `additional_daily_price NUMERIC`, `is_available BOOLEAN`)
+12. `delivery_options` (`delivery_id UUID PK`, `product_id UUID FK`, `is_delivery_available BOOLEAN`, `delivery_fee NUMERIC`, `max_radius_km NUMERIC`)
+13. `delivery_slots` (`slot_id UUID PK`, `booking_id UUID FK`, `slot_date DATE`, `start_time TIME`, `end_time TIME`, `address_line TEXT`, `floor_number INT`, `has_lift BOOLEAN`)
+14. `protect_plans` (`plan_id UUID PK`, `name VARCHAR`, `rate_percentage NUMERIC`, `coverage_cap NUMERIC`, `is_active BOOLEAN`)
+15. `booking_protect` (`protect_id UUID PK`, `booking_id UUID FK`, `fee_paid NUMERIC`, `coverage_cap NUMERIC`, `status VARCHAR`)
+16. `kyc_requests` (`kyc_id UUID PK`, `user_id UUID FK`, `status VARCHAR`, `document_type VARCHAR`, `id_number_masked VARCHAR`, `rejection_reason TEXT`, `submitted_at TIMESTAMPTZ`, `reviewed_at TIMESTAMPTZ`)
+17. `kyc_documents` (`doc_id UUID PK`, `kyc_id UUID FK`, `doc_type VARCHAR`, `storage_key VARCHAR`, `uploaded_at TIMESTAMPTZ`)
+18. `waitlist_entries` (`waitlist_id UUID PK`, `user_id UUID FK NULL`, `category_slug VARCHAR`, `product_name VARCHAR`, `city VARCHAR`, `created_at TIMESTAMPTZ`)
+19. `product_suggestions` (`suggestion_id UUID PK`, `user_id UUID FK NULL`, `product_name VARCHAR`, `category_hint VARCHAR`, `city VARCHAR`, `created_at TIMESTAMPTZ`)
+20. `cms_banners` (`banner_id UUID PK`, `title VARCHAR`, `subtitle VARCHAR`, `image_url VARCHAR`, `cta_text VARCHAR`, `cta_link VARCHAR`, `promo_code VARCHAR`, `display_order INT`, `is_active BOOLEAN`)
+21. `cms_faqs` (`faq_id UUID PK`, `question TEXT`, `answer TEXT`, `category VARCHAR`, `display_order INT`, `is_active BOOLEAN`)
+22. `cms_cities` (`city_id UUID PK`, `name VARCHAR`, `slug VARCHAR UNIQUE`, `pincode VARCHAR`, `is_active BOOLEAN`, `display_order INT`)
+23. `cms_links` (`link_id UUID PK`, `section VARCHAR`, `label VARCHAR`, `url VARCHAR`, `display_order INT`)
+24. `otp_challenges` (`challenge_id UUID PK`, `phone VARCHAR`, `otp_hash VARCHAR`, `attempts INT`, `expires_at TIMESTAMPTZ`, `verified_at TIMESTAMPTZ`, `created_at TIMESTAMPTZ`)
+25. `user_identities` (`identity_id UUID PK`, `user_id UUID FK`, `provider VARCHAR`, `provider_subject VARCHAR`, `created_at TIMESTAMPTZ`)
+
+---
+
+## 19.5 New API Endpoints (Base `/api/v1`)
+
+- **Locations & Search**: `GET /locations/resolve`, `GET /search/suggest`, `GET /search/popular`, `POST /suggestions`
+- **Wishlist & Social Proof**: `GET /wishlist`, `POST /wishlist/{productId}`, `DELETE /wishlist/{productId}`, `GET /products/{id}/similar`
+- **Pricing & Tenures**: `GET /products/{id}/pricing` (computes tenure discounts, GST breakdown)
+- **Cart & Multi-Item Checkout**: `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{itemId}`, `DELETE /cart/items/{itemId}`, `POST /cart/quote`, `POST /checkout`
+- **Coupons**: `GET /coupons/available`, `POST /coupons/validate`
+- **Orders & Deliveries**: `GET /orders`, `GET /orders/{id}`, `POST /orders/{id}/cancel`, `POST /bookings/{id}/delivery-slot`
+- **KYC**: `POST /kyc/start`, `GET /kyc/status`, `POST /admin/kyc/{id}/decision`
+- **Waitlist**: `POST /waitlist`, `GET /waitlist/counts`
+- **Authentication**: `POST /auth/otp/send`, `POST /auth/otp/verify`, `POST /auth/google`
+- **CMS**: `GET /cms/home`, plus admin CRUD for banners, FAQs, cities, links

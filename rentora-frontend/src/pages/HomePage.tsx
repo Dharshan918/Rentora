@@ -1,293 +1,522 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
+import { useLocationContext } from '../context/LocationContext';
 import { 
   Sparkles, 
-  Search, 
   ShieldCheck, 
-  Camera, 
-  Wrench, 
-  Laptop, 
-  Bike, 
   ArrowRight,
-  UserCheck,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle,
   Clock,
-  RotateCcw
+  RotateCcw,
+  PlusCircle,
+  HelpCircle,
+  MessageCircle,
+  Tag,
+  Laptop,
+  Camera,
+  Tv,
+  Gamepad2,
+  Wrench,
+  Dumbbell,
+  Music,
+  Car,
+  Tent,
+  Baby,
+  Activity,
+  Zap,
+  Volume2,
+  Coffee,
+  Armchair,
+  Shirt,
+  Building2,
+  Layers,
+  Sparkle
 } from 'lucide-react';
 import { api } from '../services/api';
 import { ProductSummary } from '../types/product';
+import { CmsHomeResponse } from '../types/cms';
 import { ProductCard } from '../components/marketplace/ProductCard';
 
 export const HomePage: React.FC = () => {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [featuredProducts, setFeaturedProducts] = useState<ProductSummary[]>([]);
-  const [recommendedProducts, setRecommendedProducts] = useState<ProductSummary[]>([]);
-  const [recommendationReason, setRecommendationReason] = useState<string>('');
+  const { selectedCity } = useLocationContext();
+
+  // CMS state
+  const [cmsData, setCmsData] = useState<CmsHomeResponse | null>(null);
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+
+  // Products state
+  const [trendingProducts, setTrendingProducts] = useState<ProductSummary[]>([]);
+  const [recentProducts, setRecentProducts] = useState<ProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // FAQ accordion state
+  const [expandedFaq, setExpandedFaq] = useState<string | null>(null);
+
   useEffect(() => {
-    const fetchFeatured = async () => {
-      try {
-        const [res, recRes] = await Promise.all([
-          api.getProducts({ page: 0, size: 4, sortBy: 'newest' }),
-          api.getAiRecommendations().catch(() => ({ recommendations: [], recommendationReason: '', provider: '' }))
-        ]);
-        setFeaturedProducts(res.content || []);
-        if (recRes && recRes.recommendations) {
-          setRecommendedProducts(recRes.recommendations.slice(0, 4));
-          setRecommendationReason(recRes.recommendationReason || 'Popular verified equipment near you');
-        }
-      } catch (err) {
-        console.error('Failed to fetch products:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchFeatured();
-  }, []);
+    loadHomeData();
+  }, [selectedCity]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/marketplace?q=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      navigate('/marketplace');
-    }
-  };
+  // Auto-scroll hero banner carousel every 6 seconds
+  useEffect(() => {
+    if (!cmsData?.banners || cmsData.banners.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentBannerIndex((prev) => (prev + 1) % cmsData.banners.length);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [cmsData?.banners]);
 
-  const handleQuickDemoLogin = async (email: string, pass: string) => {
+  const loadHomeData = async () => {
+    setLoading(true);
     try {
-      await login(email, pass);
-      navigate('/marketplace');
+      const [cmsRes, trendRes, recentRes] = await Promise.all([
+        api.getHomeCms().catch(() => ({ banners: [], faqs: [], cities: [] })),
+        api.getProducts({ page: 0, size: 4, sortBy: 'relevance' }).catch(() => ({ content: [] })),
+        api.getProducts({ page: 0, size: 4, sortBy: 'newest' }).catch(() => ({ content: [] }))
+      ]);
+
+      setCmsData(cmsRes);
+      setTrendingProducts(trendRes.content || []);
+      setRecentProducts(recentRes.content || []);
     } catch (err) {
-      console.error("Demo login error:", err);
+      console.error('Failed to load home page content:', err);
+    } finally {
+      setLoading(false);
     }
   };
 
-  const categories = [
-    { name: 'Photography', slug: 'photography', icon: Camera, desc: 'Cameras, lenses, lighting' },
-    { name: 'Power Tools', slug: 'tools', icon: Wrench, desc: 'Drills, saws, pressure washers' },
-    { name: 'Electronics', slug: 'electronics', icon: Laptop, desc: 'Laptops, consoles, VR' },
-    { name: 'Sports & Gear', slug: 'sports', icon: Bike, desc: 'Cycles, camping, outdoor' },
+  const handlePrevBanner = () => {
+    if (!cmsData?.banners.length) return;
+    setCurrentBannerIndex((prev) => (prev === 0 ? cmsData.banners.length - 1 : prev - 1));
+  };
+
+  const handleNextBanner = () => {
+    if (!cmsData?.banners.length) return;
+    setCurrentBannerIndex((prev) => (prev + 1) % cmsData.banners.length);
+  };
+
+  const toggleFaq = (id: string) => {
+    setExpandedFaq(expandedFaq === id ? null : id);
+  };
+
+  // 24 Top Rented Categories per FR-39 & Inspiration screenshot
+  const categoryTiles = [
+    { name: 'Home Appliance', slug: 'home-appliance', icon: Zap, color: 'text-amber-500 bg-amber-50' },
+    { name: 'Furniture', slug: 'furniture', icon: Armchair, color: 'text-rose-500 bg-rose-50' },
+    { name: 'Musical Instruments', slug: 'musical-instruments', icon: Music, color: 'text-purple-500 bg-purple-50' },
+    { name: 'Medical Equipments', slug: 'medical-equipments', icon: Activity, color: 'text-emerald-500 bg-emerald-50' },
+    { name: 'Laptops / Computers', slug: 'laptops-computers', icon: Laptop, color: 'text-blue-500 bg-blue-50' },
+    { name: 'Electronics', slug: 'electronics', icon: Tv, color: 'text-indigo-500 bg-indigo-50' },
+    { name: 'Fitness & Sports', slug: 'fitness-and-sports', icon: Dumbbell, color: 'text-red-500 bg-red-50' },
+    { name: 'Camera & Lenses', slug: 'camera-and-lenses', icon: Camera, color: 'text-sky-500 bg-sky-50' },
+    { name: 'Kids Utilities & Toys', slug: 'kids-utilities-and-toys', icon: Baby, color: 'text-yellow-500 bg-yellow-50' },
+    { name: 'Biking & Hiking Gears', slug: 'biking-and-hiking-gears', icon: Tent, color: 'text-teal-500 bg-teal-50' },
+    { name: 'Drones', slug: 'drones', icon: Sparkles, color: 'text-violet-500 bg-violet-50' },
+    { name: 'Gaming Consoles', slug: 'gaming-consoles', icon: Gamepad2, color: 'text-indigo-600 bg-indigo-50' },
+    { name: 'Wedding & Events', slug: 'wedding-and-events', icon: Sparkle, color: 'text-pink-500 bg-pink-50' },
+    { name: 'Generators', slug: 'generators', icon: Zap, color: 'text-orange-500 bg-orange-50' },
+    { name: 'Automobiles', slug: 'automobiles', icon: Car, color: 'text-blue-600 bg-blue-50' },
+    { name: 'Vending Machines', slug: 'vending-machines', icon: Coffee, color: 'text-stone-500 bg-stone-50' },
+    { name: 'Mobile Washrooms', slug: 'mobile-washrooms', icon: Building2, color: 'text-cyan-500 bg-cyan-50' },
+    { name: 'Machines & Tools', slug: 'machines-and-tools', icon: Wrench, color: 'text-emerald-600 bg-emerald-50' },
+    { name: 'Party & Sound', slug: 'party-and-sound', icon: Volume2, color: 'text-fuchsia-500 bg-fuchsia-50' },
+    { name: 'Construction & Ladders', slug: 'construction-and-ladders', icon: Layers, color: 'text-amber-600 bg-amber-50' },
+    { name: 'Water Dispensers', slug: 'water-dispensers', icon: Zap, color: 'text-sky-600 bg-sky-50' },
+    { name: 'Office Equipment', slug: 'office-equipment', icon: Laptop, color: 'text-slate-600 bg-slate-50' },
+    { name: 'Projectors & AV', slug: 'projectors-and-av', icon: Tv, color: 'text-violet-600 bg-violet-50' },
+    { name: 'Costumes & Apparel', slug: 'costumes-and-apparel', icon: Shirt, color: 'text-rose-600 bg-rose-50' },
   ];
+
+  const currentBanner = cmsData?.banners && cmsData.banners.length > 0 
+    ? cmsData.banners[currentBannerIndex] 
+    : {
+        bannerId: 'fallback',
+        title: 'Rent Cameras, Tech & Tools Nearby',
+        subtitle: 'Occasional use should not mean full price. Rent verified equipment with 100% refundable escrow deposit.',
+        imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=80',
+        ctaText: 'Explore Marketplace',
+        ctaLink: '/marketplace',
+        promoCode: 'RENTORA100'
+      };
 
   return (
     <div className="space-y-16 pb-16">
       
-      {/* Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 bg-gradient-to-b from-white via-white to-rentora-cloud border-b border-gray-100">
+      {/* Hero Banner Carousel (Reference Inspiration & FR-25) */}
+      <section className="relative overflow-hidden pt-4 pb-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto space-y-6">
+          
+          <div className="relative rounded-3xl overflow-hidden shadow-2xl bg-gradient-to-r from-rentora-midnight via-[#202545] to-[#121424] min-h-[380px] sm:min-h-[440px] flex items-center border border-gray-800">
             
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-rentora-indigo/10 text-rentora-indigo border border-rentora-indigo/20">
-              <Sparkles className="w-3.5 h-3.5 text-rentora-teal" />
-              <span>Smart AI-Assisted P2P Rental Marketplace</span>
+            {/* Banner Background Image with Gradient Overlay */}
+            <div className="absolute inset-0">
+              <img
+                src={currentBanner.imageUrl}
+                alt={currentBanner.title}
+                className="w-full h-full object-cover object-center opacity-30 sm:opacity-40 transition-opacity duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-rentora-midnight via-rentora-midnight/80 to-transparent"></div>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-rentora-midnight tracking-tight">
-              Rent anything from <span className="text-rentora-indigo">trusted locals</span> nearby
-            </h1>
+            {/* Banner Content */}
+            <div className="relative z-10 p-6 sm:p-12 lg:p-16 max-w-2xl space-y-4">
+              
+              {currentBanner.promoCode && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rentora-amber/20 text-rentora-amber border border-rentora-amber/40">
+                  <Tag className="w-3.5 h-3.5" />
+                  <span>Use Code: <strong>{currentBanner.promoCode}</strong></span>
+                </div>
+              )}
 
-            <p className="text-base sm:text-lg text-rentora-slate">
-              Occasional use shouldn't mean full price. Rent professional cameras, tools, tech, and gear on-demand with guaranteed deposit security.
-            </p>
+              <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                {currentBanner.title}
+              </h1>
 
-            {/* Live Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="bg-white p-2 rounded-2xl shadow-elevated border border-gray-100 flex flex-col sm:flex-row items-center gap-2 max-w-2xl mx-auto">
-              <div className="flex items-center gap-3 px-4 py-2.5 flex-1 w-full">
-                <Search className="w-5 h-5 text-rentora-slate shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="What are you looking to rent? (e.g. Sony A7 IV, Drill, Drone)"
-                  className="w-full bg-transparent text-sm focus:outline-none text-rentora-midnight placeholder-rentora-slate"
-                />
-              </div>
-              <button 
-                type="submit"
-                className="btn-primary w-full sm:w-auto px-6 py-3 text-sm shrink-0"
-              >
-                Find Rentals
-              </button>
-            </form>
+              <p className="text-sm sm:text-base text-gray-200 leading-relaxed max-w-xl">
+                {currentBanner.subtitle}
+              </p>
 
-            {/* Quick Demo Access Bar */}
-            <div className="pt-4">
-              <div className="text-xs uppercase tracking-wider font-bold text-rentora-slate mb-3">
-                ⚡ Quick Demo Persona Switcher (One-Click Sign In)
+              {/* Guarantees banner line */}
+              <div className="pt-2 flex flex-wrap items-center gap-4 text-xs font-medium text-rentora-lavender">
+                <span className="flex items-center gap-1">
+                  <ShieldCheck className="w-4 h-4 text-rentora-teal" />
+                  100% Refundable Escrow Deposit
+                </span>
+                <span className="hidden sm:inline">•</span>
+                <span className="flex items-center gap-1">
+                  <CheckCircle className="w-4 h-4 text-rentora-teal" />
+                  Verified Peer Owners
+                </span>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                  onClick={() => handleQuickDemoLogin('renter@rentora.local', 'RentoraPass123!')}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-rentora-midnight hover:border-rentora-indigo hover:text-rentora-indigo transition-all shadow-sm flex items-center gap-1.5 min-h-[44px]"
+
+              {/* CTA Button */}
+              <div className="pt-4">
+                <Link
+                  to={currentBanner.ctaLink || '/marketplace'}
+                  className="inline-flex items-center gap-2 bg-rentora-amber hover:bg-amber-600 text-rentora-midnight font-bold px-7 py-3 rounded-xl shadow-lg transition-all hover:scale-105"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-rentora-indigo" />
-                  <span>Renter (Rahul Sharma)</span>
-                </button>
-                <button
-                  onClick={() => handleQuickDemoLogin('owner@rentora.local', 'RentoraPass123!')}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-rentora-midnight hover:border-rentora-teal hover:text-rentora-teal transition-all shadow-sm flex items-center gap-1.5 min-h-[44px]"
-                >
-                  <UserCheck className="w-3.5 h-3.5 text-rentora-teal" />
-                  <span>Owner (Priya Patel)</span>
-                </button>
-                <button
-                  onClick={() => handleQuickDemoLogin('admin@rentora.local', 'RentoraAdmin123!')}
-                  className="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-rentora-midnight hover:border-rentora-coral hover:text-rentora-coral transition-all shadow-sm flex items-center gap-1.5 min-h-[44px]"
-                >
-                  <ShieldCheck className="w-3.5 h-3.5 text-rentora-coral" />
-                  <span>Admin (Vikram Singh)</span>
-                </button>
+                  <span>{currentBanner.ctaText || 'Rent Now'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
+
             </div>
+
+            {/* Navigation Arrows */}
+            {cmsData?.banners && cmsData.banners.length > 1 && (
+              <>
+                <button
+                  onClick={handlePrevBanner}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md text-white flex items-center justify-center transition-all z-20"
+                  aria-label="Previous Banner"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={handleNextBanner}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md text-white flex items-center justify-center transition-all z-20"
+                  aria-label="Next Banner"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                
+                {/* Dots indicator */}
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20">
+                  {cmsData.banners.map((_, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setCurrentBannerIndex(idx)}
+                      className={`h-2 rounded-full transition-all ${
+                        currentBannerIndex === idx ? 'w-8 bg-rentora-amber' : 'w-2 bg-white/40'
+                      }`}
+                      aria-label={`Slide ${idx + 1}`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
 
           </div>
+
         </div>
       </section>
 
-      {/* Featured Categories */}
+      {/* Top Rented Categories (FR-39 & Reference Screenshot match) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="text-2xl font-bold text-rentora-midnight">Popular Categories</h2>
-            <p className="text-sm text-rentora-slate">Explore high-demand rental items across top departments</p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-rentora-midnight tracking-tight">
+              Top Rented Categories
+            </h2>
+            <p className="text-sm text-rentora-slate mt-1">
+              Select a category to view instant availability in {selectedCity.name}
+            </p>
           </div>
-          <Link to="/marketplace" className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1">
-            Browse All <ArrowRight className="w-4 h-4" />
+          <Link
+            to="/marketplace"
+            className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-bold text-rentora-midnight hover:border-rentora-indigo hover:text-rentora-indigo transition-all shadow-sm"
+          >
+            All Categories
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {categories.map((cat) => {
+        {/* 24-Tile Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+          {categoryTiles.map((cat) => {
             const Icon = cat.icon;
             return (
               <Link
                 key={cat.slug}
                 to={`/marketplace?category=${cat.slug}`}
-                className="bg-white rounded-card p-6 border border-gray-100 shadow-card hover:shadow-elevated transition-all group flex flex-col items-center text-center hover:-translate-y-1"
+                className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm hover:shadow-elevated transition-all flex flex-col items-center text-center group hover:-translate-y-1"
               >
-                <div className="w-14 h-14 rounded-2xl bg-rentora-cloud group-hover:bg-rentora-indigo/10 flex items-center justify-center text-rentora-indigo mb-4 transition-colors">
-                  <Icon className="w-7 h-7" />
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${cat.color}`}>
+                  <Icon className="w-8 h-8" />
                 </div>
-                <h3 className="font-bold text-rentora-midnight group-hover:text-rentora-indigo transition-colors">
+                <h3 className="font-bold text-xs sm:text-sm text-rentora-midnight group-hover:text-rentora-indigo transition-colors line-clamp-1">
                   {cat.name}
                 </h3>
-                <p className="text-xs text-rentora-slate mt-1">{cat.desc}</p>
+                <span className="text-[10px] text-rentora-slate mt-0.5">Explore gear</span>
               </Link>
             );
           })}
         </div>
       </section>
 
-      {/* AI Recommendations (FR-19, UC-14) */}
-      {recommendedProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-bold text-rentora-midnight">Recommended For You</h2>
-                <span className="px-2.5 py-0.5 text-[10px] font-bold bg-[#22C7B8]/15 text-[#0F8A7D] rounded-full border border-[#22C7B8]/30 flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#22C7B8]" />
-                  AI Curated
-                </span>
-              </div>
-              <p className="text-sm text-rentora-slate">{recommendationReason}</p>
-            </div>
-            <Link to="/marketplace" className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1">
-              Explore All <ArrowRight className="w-4 h-4" />
+      {/* "List Your Item & Start Earning" CTA Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-gradient-to-r from-rentora-indigo via-[#494ED9] to-rentora-indigo text-white rounded-3xl p-8 sm:p-12 shadow-xl flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="space-y-3 text-center md:text-left max-w-xl">
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white backdrop-blur-md">
+              Earn from Idle Items
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
+              Have gear lying around? Start earning up to ₹25,000/month
+            </h2>
+            <p className="text-sm text-rentora-lavender leading-relaxed">
+              List your DSLR cameras, tools, projectors, and camping tents on Rentora. Every rental is verified, insured by escrow deposit, and tamper-logged.
+            </p>
+          </div>
+
+          <div className="shrink-0 flex flex-col sm:flex-row items-center gap-3">
+            <Link
+              to="/listings/new"
+              className="bg-white text-rentora-indigo hover:bg-rentora-cloud font-bold px-6 py-3.5 rounded-xl shadow-lg transition-transform hover:scale-105 flex items-center gap-2 text-sm"
+            >
+              <PlusCircle className="w-5 h-5 text-rentora-teal" />
+              <span>List Your Item Today</span>
             </Link>
           </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {recommendedProducts.map(p => (
-              <ProductCard key={p.productId} product={p} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Featured / Trending Listings */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between mb-8">
+      {/* Trending Listings Rail */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-rentora-midnight">Available Near You</h2>
-            <p className="text-sm text-rentora-slate">Recently listed verified items ready for rental</p>
+            <h2 className="text-2xl font-bold text-rentora-midnight tracking-tight">
+              Trending Equipment Near You
+            </h2>
+            <p className="text-sm text-rentora-slate">
+              Most in-demand peer listings with verified 5-star reliability
+            </p>
           </div>
-          <Link to="/marketplace" className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1">
-            View All ({featuredProducts.length > 0 ? '20+' : '0'}) <ArrowRight className="w-4 h-4" />
+          <Link
+            to="/marketplace?sortBy=relevance"
+            className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1"
+          >
+            <span>View All</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map(n => (
-              <div key={n} className="bg-white rounded-card p-4 space-y-4 animate-pulse border border-gray-100">
+              <div key={n} className="bg-white rounded-2xl p-4 space-y-4 animate-pulse border border-gray-100">
                 <div className="h-48 bg-gray-200 rounded-xl"></div>
                 <div className="h-4 bg-gray-200 rounded w-3/4"></div>
                 <div className="h-3 bg-gray-200 rounded w-1/2"></div>
               </div>
             ))}
           </div>
-        ) : featuredProducts.length > 0 ? (
+        ) : trendingProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredProducts.map(p => (
+            {trendingProducts.map(p => (
               <ProductCard key={p.productId} product={p} />
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-white rounded-card border border-gray-100 p-8">
-            <p className="text-rentora-slate">No active listings available yet.</p>
+          <div className="text-center py-10 bg-white rounded-2xl border border-gray-100 p-8">
+            <p className="text-rentora-slate">No trending items in this area currently.</p>
           </div>
         )}
       </section>
 
+      {/* Recently Added Listings Rail */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-rentora-midnight tracking-tight">
+              Recently Listed Gear
+            </h2>
+            <p className="text-sm text-rentora-slate">
+              Fresh additions ready for immediate pickup or delivery
+            </p>
+          </div>
+          <Link
+            to="/marketplace?sortBy=newest"
+            className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1"
+          >
+            <span>View All</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[1, 2, 3, 4].map(n => (
+              <div key={n} className="bg-white rounded-2xl p-4 space-y-4 animate-pulse border border-gray-100">
+                <div className="h-48 bg-gray-200 rounded-xl"></div>
+                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+              </div>
+            ))}
+          </div>
+        ) : recentProducts.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {recentProducts.map(p => (
+              <ProductCard key={p.productId} product={p} />
+            ))}
+          </div>
+        ) : null}
+      </section>
+
       {/* How Trust Works */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-card">
-          <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-gray-100 shadow-sm">
+          <div className="text-center max-w-2xl mx-auto mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold text-rentora-midnight">
-              How Trust & Security Works on Rentora
+              How Trust & Safety Works on Rentora
             </h2>
-            <p className="text-sm sm:text-base text-rentora-slate mt-2">
-              Every rental is safeguarded by strict authentication, escrow deposit holding, and tamper-evident audit logs.
+            <p className="text-sm text-rentora-slate mt-2">
+              Peer rentals built on transparent verification, escrow deposit holding, and zero double-booking guarantees.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="flex flex-col items-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-rentora-teal/10 text-rentora-teal flex items-center justify-center">
-                <CheckCircle className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-rentora-teal/15 text-rentora-teal flex items-center justify-center">
+                <CheckCircle className="w-7 h-7" />
               </div>
-              <h3 className="font-bold text-rentora-midnight">Verified Owners & Renters</h3>
+              <h3 className="font-bold text-rentora-midnight">Verified Peer Community</h3>
               <p className="text-xs text-rentora-slate leading-relaxed">
-                Govt ID, email and phone verifications ensure genuine neighborhood members. No anonymous rentals.
+                Govt ID, email, and mobile OTP verifications guarantee you interact with verified neighbors.
               </p>
             </div>
 
             <div className="flex flex-col items-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-rentora-indigo/10 text-rentora-indigo flex items-center justify-center">
-                <RotateCcw className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-rentora-indigo/15 text-rentora-indigo flex items-center justify-center">
+                <RotateCcw className="w-7 h-7" />
               </div>
-              <h3 className="font-bold text-rentora-midnight">Escrow-Backed Deposits</h3>
+              <h3 className="font-bold text-rentora-midnight">100% Escrow Security Deposits</h3>
               <p className="text-xs text-rentora-slate leading-relaxed">
-                Security deposits are held in escrow and automatically released upon hassle-free return of undamaged items.
+                Security deposits remain untouched in escrow and are automatically released after return inspection.
               </p>
             </div>
 
             <div className="flex flex-col items-center text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-rentora-amber/10 text-rentora-amber flex items-center justify-center">
-                <Clock className="w-6 h-6" />
+              <div className="w-14 h-14 rounded-2xl bg-rentora-amber/15 text-rentora-amber flex items-center justify-center">
+                <Clock className="w-7 h-7" />
               </div>
-              <h3 className="font-bold text-rentora-midnight">Real-Time Availability</h3>
+              <h3 className="font-bold text-rentora-midnight">Zero Double-Booking</h3>
               <p className="text-xs text-rentora-slate leading-relaxed">
-                Guaranteed no double-booking via database-level daterange constraints and live calendar sync.
+                Atomic database row locks prevent overlapping reservations. The dates you book are guaranteed.
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* FAQ Accordion with "Still have a question?" card (FR-25 & FR-37) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
+          {/* FAQ Accordion */}
+          <div className="lg:col-span-2 space-y-4">
+            <div>
+              <h2 className="text-2xl font-bold text-rentora-midnight tracking-tight">
+                Frequently Asked Questions
+              </h2>
+              <p className="text-sm text-rentora-slate mt-1">
+                Everything you need to know about peer rentals, deposits, and returns
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-2">
+              {cmsData?.faqs && cmsData.faqs.length > 0 ? (
+                cmsData.faqs.map((faq) => {
+                  const isOpen = expandedFaq === faq.faqId;
+                  return (
+                    <div
+                      key={faq.faqId}
+                      className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all"
+                    >
+                      <button
+                        onClick={() => toggleFaq(faq.faqId)}
+                        className="w-full text-left p-5 flex items-center justify-between gap-4 font-bold text-sm text-rentora-midnight hover:text-rentora-indigo transition-colors"
+                      >
+                        <span>{faq.question}</span>
+                        <ChevronRight className={`w-4 h-4 text-rentora-slate transition-transform ${isOpen ? 'rotate-90' : ''}`} />
+                      </button>
+                      {isOpen && (
+                        <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-rentora-slate leading-relaxed border-t border-gray-50">
+                          {faq.answer}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="bg-white rounded-2xl p-6 text-sm text-rentora-slate">
+                  Loading common FAQs...
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* "Still Have Questions?" Support Card */}
+          <div className="bg-gradient-to-br from-white to-rentora-cloud rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-rentora-indigo/10 text-rentora-indigo flex items-center justify-center">
+                <HelpCircle className="w-6 h-6" />
+              </div>
+              <h3 className="text-xl font-bold text-rentora-midnight">
+                Still have questions?
+              </h3>
+              <p className="text-xs sm:text-sm text-rentora-slate leading-relaxed">
+                Can't find what you are looking for? Chat directly with our customer support and verification team on WhatsApp during business hours (9 AM – 9 PM IST).
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <a
+                href="https://wa.me/919876543210?text=Hello%20Rentora%20Support!%20I%20have%20a%20question%20about%20renting%20or%20listing."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full bg-[#25D366] hover:bg-[#1EBE5D] text-white font-bold py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 text-sm transition-all"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Chat on WhatsApp</span>
+              </a>
+
+              <div className="text-center text-[11px] text-rentora-slate">
+                ⚡ Typical response time: under 15 minutes
+              </div>
+            </div>
+          </div>
+
         </div>
       </section>
 
