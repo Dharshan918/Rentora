@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocationContext } from '../../context/LocationContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { SearchOverlay } from '../search/SearchOverlay';
 import { 
   Sparkles, 
@@ -16,12 +17,14 @@ import {
   Calendar,
   MapPin,
   ChevronDown,
-  Search
+  Search,
+  Heart
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
   const { user, profile, isAuthenticated, activeRole, setActiveRole, logout } = useAuth();
   const { selectedCity, pincode, openLocationModal } = useLocationContext();
+  const { wishlistIds } = useWishlist();
   const [menuOpen, setMenuOpen] = useState(false);
   const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -118,6 +121,20 @@ export const Navbar: React.FC = () => {
               >
                 <Calendar className="w-4 h-4 text-rentora-slate" />
                 <span>My Rentals</span>
+              </Link>
+
+              <Link 
+                to="/wishlist" 
+                className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5 relative"
+                title="Saved Wishlist"
+              >
+                <Heart className="w-4 h-4 text-rose-500" />
+                <span>Wishlist</span>
+                {wishlistIds.size > 0 && (
+                  <span className="w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center -ml-0.5">
+                    {wishlistIds.size}
+                  </span>
+                )}
               </Link>
 
               <Link 
@@ -254,6 +271,21 @@ export const Navbar: React.FC = () => {
               className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
             >
               My Rentals & Orders
+            </Link>
+            <Link
+              to="/wishlist"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center justify-between px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+            >
+              <div className="flex items-center gap-2">
+                <Heart className="w-4 h-4 text-rose-500" />
+                <span>My Wishlist</span>
+              </div>
+              {wishlistIds.size > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-600">
+                  {wishlistIds.size}
+                </span>
+              )}
             </Link>
             <Link
               to="/listings/new"

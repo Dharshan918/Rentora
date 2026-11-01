@@ -26,10 +26,20 @@ public class ProductController {
 
     private final ProductService productService;
     private final ProductAvailabilityService availabilityService;
+    private final com.rentora.service.SocialProofService socialProofService;
 
-    public ProductController(ProductService productService, ProductAvailabilityService availabilityService) {
+    public ProductController(ProductService productService,
+                             ProductAvailabilityService availabilityService,
+                             com.rentora.service.SocialProofService socialProofService) {
         this.productService = productService;
         this.availabilityService = availabilityService;
+        this.socialProofService = socialProofService;
+    }
+
+    @GetMapping("/{id}/social-proof")
+    @Operation(summary = "Get verified real-world social proof metrics for a listing (FR-28)")
+    public ResponseEntity<com.rentora.dto.SocialProofResponse> getSocialProof(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(socialProofService.getSocialProof(id));
     }
 
     @GetMapping

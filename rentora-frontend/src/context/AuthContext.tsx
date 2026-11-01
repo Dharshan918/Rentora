@@ -11,6 +11,8 @@ interface AuthContextType {
   setActiveRole: (role: 'RENTER' | 'OWNER' | 'ADMIN') => void;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, phone?: string, role?: string) => Promise<void>;
+  loginWithOtp: (phone: string, otp: string, fullName?: string, acceptTerms?: boolean) => Promise<void>;
+  loginWithGoogle: (credential: string, email?: string, name?: string) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
 }
@@ -72,6 +74,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const loginWithOtp = async (phone: string, otp: string, fullName?: string, acceptTerms?: boolean) => {
+    setIsLoading(true);
+    try {
+      const res = await api.verifyOtp({ phone, otp, fullName, acceptTerms });
+      setUser(res.user);
+      await refreshProfile();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loginWithGoogle = async (credential: string, email?: string, name?: string) => {
+    setIsLoading(true);
+    try {
+      const res = await api.googleAuth({ credential, email, name });
+      setUser(res.user);
+      await refreshProfile();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = () => {
     api.logout();
     setUser(null);
@@ -90,6 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setActiveRole,
         login,
         register,
+        loginWithOtp,
+        loginWithGoogle,
         logout,
         refreshProfile,
       }}

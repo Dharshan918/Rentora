@@ -49,6 +49,7 @@ export const HomePage: React.FC = () => {
   // Products state
   const [trendingProducts, setTrendingProducts] = useState<ProductSummary[]>([]);
   const [recentProducts, setRecentProducts] = useState<ProductSummary[]>([]);
+  const [recentlyViewedProducts, setRecentlyViewedProducts] = useState<ProductSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
   // FAQ accordion state
@@ -79,6 +80,42 @@ export const HomePage: React.FC = () => {
       setCmsData(cmsRes);
       setTrendingProducts(trendRes.content || []);
       setRecentProducts(recentRes.content || []);
+
+      // Load Recently Viewed (FR-28)
+      try {
+        const viewedIdsRaw = localStorage.getItem('rentora_recently_viewed');
+        if (viewedIdsRaw) {
+          const ids: string[] = JSON.parse(viewedIdsRaw).slice(0, 4);
+          if (ids.length > 0) {
+            const fetched = await Promise.all(
+              ids.map(id => api.getProduct(id).then(p => ({
+                productId: p.productId,
+                title: p.title,
+                categoryName: p.category.name,
+                categorySlug: p.category.slug,
+                condition: p.condition,
+                dailyPrice: p.dailyPrice,
+                deposit: p.deposit,
+                currency: p.currency,
+                city: p.city,
+                area: p.area,
+                status: p.status,
+                createdAt: p.createdAt,
+                primaryImageUrl: p.images && p.images.length > 0 ? p.images[0].url : undefined
+              })).catch(() => null))
+            );
+            const validItems: ProductSummary[] = [];
+            for (const item of fetched) {
+              if (item) {
+                validItems.push(item as unknown as ProductSummary);
+              }
+            }
+            setRecentlyViewedProducts(validItems);
+          }
+        }
+      } catch {
+        // Ignore
+      }
     } catch (err) {
       console.error('Failed to load home page content:', err);
     } finally {
@@ -392,6 +429,35 @@ export const HomePage: React.FC = () => {
           </div>
         ) : null}
       </section>
+
+      {/* Recently Viewed Rail (FR-28) */}
+      {recentlyViewedProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-rentora-midnight tracking-tight">
+                Recently Viewed by You
+              </h2>
+              <p className="text-sm text-rentora-slate">
+                Quickly jump back to equipment you recently checked out
+              </p>
+            </div>
+            <Link
+              to="/marketplace"
+              className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1"
+            >
+              <span>Explore More</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {recentlyViewedProducts.map(p => (
+              <ProductCard key={p.productId} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* How Trust Works */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

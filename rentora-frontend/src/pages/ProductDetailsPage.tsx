@@ -11,25 +11,55 @@ import {
   AlertCircle, 
   Loader2,
   Clock,
-  FileText
+  FileText,
+  Heart,
+  Flame,
+  CheckCircle2
 } from 'lucide-react';
 import { BookingWidget } from '../components/booking/BookingWidget';
+import { useWishlist } from '../context/WishlistContext';
 
 export const ProductDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { isWishlisted, toggleWishlist } = useWishlist();
+
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedImage, setSelectedImage] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [socialProof, setSocialProof] = useState<{
+    rentedTimesThisMonth: number;
+    isTrending: boolean;
+    condition: string;
+    verifiedOwner: boolean;
+    isNew: boolean;
+  } | null>(null);
+
+  const wishlisted = id ? isWishlisted(id) : false;
 
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    api.getProduct(id)
-      .then((data: ProductDetail) => {
+
+    Promise.all([
+      api.getProduct(id),
+      api.getSocialProof(id).catch(() => null)
+    ])
+      .then(([data, proof]) => {
         setProduct(data);
+        setSocialProof(proof);
         if (data.images && data.images.length > 0) {
           setSelectedImage(data.images[0].url);
+        }
+
+        // Track in Recently Viewed (FR-28)
+        try {
+          const viewedRaw = localStorage.getItem('rentora_recently_viewed');
+          const viewed: string[] = viewedRaw ? JSON.parse(viewedRaw) : [];
+          const updated = [id, ...viewed.filter((item: string) => item !== id)].slice(0, 10);
+          localStorage.setItem('rentora_recently_viewed', JSON.stringify(updated));
+        } catch {
+          // Ignore localStorage errors
         }
       })
       .catch((err: any) => {
@@ -86,8 +116,8 @@ export const ProductDetailsPage: React.FC = () => {
         <div className="lg:col-span-2 space-y-8">
           
           {/* Main Gallery */}
-          <div className="card !p-3 space-y-3">
-            <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-rentora-midnight relative">
+          <div className="card !p-3 space-y-3 relative">
+            <div className="aspect-16/10 w-full rounded-xl overflow-hidden bg-rentora-midnight relative">
               {selectedImage ? (
                 <img
                   src={selectedImage}
@@ -100,6 +130,16 @@ export const ProductDetailsPage: React.FC = () => {
                   <span className="text-sm text-rentora-lavender">Verified Listing Photography</span>
                 </div>
               )}
+
+              {/* Wishlist toggle pill on photo */}
+              <button
+                type="button"
+                onClick={() => id && toggleWishlist(id)}
+                className="absolute top-4 right-4 p-3 rounded-full bg-white/90 hover:bg-white text-gray-600 hover:text-rose-500 shadow-md transition-all hover:scale-110"
+                title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+              >
+                <Heart className={`w-5 h-5 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+              </button>
             </div>
 
             {/* Thumbnail Row */}
@@ -119,6 +159,31 @@ export const ProductDetailsPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Social Proof Banner (FR-28 - REAL Data Only) */}
+          {socialProof && (socialProof.rentedTimesThisMonth > 0 || socialProof.isNew) && (
+            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+                  <Flame className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="font-bold text-xs text-amber-950">
+                    {socialProof.rentedTimesThisMonth > 0
+                      ? `Rented ${socialProof.rentedTimesThisMonth} times this month by verified locals`
+                      : 'Newly listed peer equipment in your area'}
+                  </h4>
+                  <p className="text-[11px] text-amber-800">
+                    High demand item with 100% verified deposit escrow safety
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100/70 px-2.5 py-1 rounded-full flex items-center gap-1 border border-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Real Rental Metric
+              </span>
+            </div>
+          )}
 
           {/* Product Description */}
           <div className="card space-y-4">
@@ -150,7 +215,7 @@ export const ProductDetailsPage: React.FC = () => {
                   Availability & Blocked Dates
                 </h3>
                 <p className="text-xs text-rentora-slate mt-0.5">
-                  Dates marked in amber/coral are unavailable or reserved.
+                  Dates marked in amber are blocked by owner maintenance or active reservations.
                 </p>
               </div>
             </div>

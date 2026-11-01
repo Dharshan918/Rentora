@@ -470,6 +470,70 @@ class ApiService {
   async getOrder(id: string): Promise<Order> {
     return this.request<Order>(`/orders/${id}`);
   }
+
+  // Mobile OTP & Google Auth (FR-24)
+  async sendOtp(phone: string, purpose = 'LOGIN'): Promise<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string }> {
+    return this.request<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string }>('/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ phone, purpose }),
+    });
+  }
+
+  async verifyOtp(data: { phone: string; otp: string; fullName?: string; acceptTerms?: boolean }): Promise<AuthResponse> {
+    const res = await this.request<AuthResponse>('/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    this.setTokens(res.accessToken, res.refreshToken);
+    return res;
+  }
+
+  async googleAuth(data: { credential: string; email?: string; name?: string }): Promise<AuthResponse> {
+    const res = await this.request<AuthResponse>('/auth/oauth/google', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    this.setTokens(res.accessToken, res.refreshToken);
+    return res;
+  }
+
+  // Wishlist (FR-28)
+  async getWishlist(): Promise<ProductSummary[]> {
+    return this.request<ProductSummary[]>('/wishlist');
+  }
+
+  async getWishlistIds(): Promise<string[]> {
+    return this.request<string[]>('/wishlist/ids');
+  }
+
+  async addToWishlist(productId: string): Promise<boolean> {
+    const res = await this.request<{ added: boolean }>(`/wishlist/${productId}`, { method: 'POST' });
+    return res.added;
+  }
+
+  async removeFromWishlist(productId: string): Promise<boolean> {
+    const res = await this.request<{ removed: boolean }>(`/wishlist/${productId}`, { method: 'DELETE' });
+    return res.removed;
+  }
+
+  // Social Proof (FR-28)
+  async getSocialProof(productId: string): Promise<{
+    productId: string;
+    rentedTimesThisMonth: number;
+    isTrending: boolean;
+    condition: string;
+    verifiedOwner: boolean;
+    isNew: boolean;
+  }> {
+    return this.request<{
+      productId: string;
+      rentedTimesThisMonth: number;
+      isTrending: boolean;
+      condition: string;
+      verifiedOwner: boolean;
+      isNew: boolean;
+    }>(`/products/${productId}/social-proof`);
+  }
 }
 
 export const api = new ApiService();

@@ -47,4 +47,12 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
                                           @Param("statuses") Collection<BookingStatus> statuses);
 
     List<Booking> findByProduct_ProductIdAndStatusIn(UUID productId, Collection<BookingStatus> statuses);
+
+    @Query("SELECT COUNT(b) FROM Booking b " +
+           "WHERE b.product.productId = :productId " +
+           "  AND b.status IN :statuses " +
+           "  AND b.createdAt >= :after")
+    long countRecentBookingsForProduct(@Param("productId") UUID productId,
+                                       @Param("statuses") Collection<BookingStatus> statuses,
+                                       @Param("after") java.time.Instant after);
 }

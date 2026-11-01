@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider } from './context/LocationContext';
+import { WishlistProvider } from './context/WishlistContext';
 import { Navbar } from './components/layout/Navbar';
 import { BottomNav } from './components/layout/BottomNav';
 import { Footer } from './components/layout/Footer';
@@ -18,6 +19,7 @@ import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { AdminModerationPage } from './pages/AdminModerationPage';
 import { RenterBookingsPage } from './pages/RenterBookingsPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { WishlistPage } from './pages/WishlistPage';
 import { CityLandingPage } from './pages/CityLandingPage';
 import { AiChatDrawer } from './components/ai/AiChatDrawer';
 
@@ -77,6 +79,14 @@ export const AppContent: React.FC = () => {
             element={
               <ProtectedRoute>
                 <OrdersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/wishlist"
+            element={
+              <ProtectedRoute>
+                <WishlistPage />
               </ProtectedRoute>
             }
           />
@@ -145,7 +155,9 @@ export const App: React.FC = () => {
     <Router>
       <AuthProvider>
         <LocationProvider>
-          <AppContent />
+          <WishlistProvider>
+            <AppContent />
+          </WishlistProvider>
         </LocationProvider>
       </AuthProvider>
     </Router>
