@@ -10,6 +10,14 @@ import {
   ProductCreateRequest,
   ProductUpdateRequest
 } from '../types/product';
+import {
+  PriceQuote,
+  BookingSummary,
+  BookingDetail,
+  PaymentOrder,
+  PaymentConfirmResponse,
+  PaymentProvider
+} from '../types/booking';
 
 const API_BASE = '/api/v1';
 
@@ -294,6 +302,86 @@ class ApiService {
     return this.request<ProductDetail>(`/admin/products/${productId}/reject`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
+    });
+  }
+
+  // Bookings
+  async getQuote(productId: string, startDate: string, endDate: string): Promise<PriceQuote> {
+    return this.request<PriceQuote>('/bookings/quote', {
+      method: 'POST',
+      body: JSON.stringify({ productId, startDate, endDate }),
+    });
+  }
+
+  async createBooking(productId: string, startDate: string, endDate: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>('/bookings', {
+      method: 'POST',
+      body: JSON.stringify({ productId, startDate, endDate }),
+    });
+  }
+
+  async getMyBookings(): Promise<BookingSummary[]> {
+    return this.request<BookingSummary[]>('/bookings/my');
+  }
+
+  async getBookingDetail(bookingId: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/bookings/${bookingId}`);
+  }
+
+  async cancelBooking(bookingId: string, reason: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/bookings/${bookingId}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  async handoverBooking(bookingId: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/bookings/${bookingId}/handover`, {
+      method: 'POST',
+    });
+  }
+
+  async returnBooking(bookingId: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/bookings/${bookingId}/return`, {
+      method: 'POST',
+    });
+  }
+
+  // Owner Bookings
+  async getOwnerBookings(): Promise<BookingSummary[]> {
+    return this.request<BookingSummary[]>('/owner/bookings');
+  }
+
+  async approveOwnerBooking(bookingId: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/owner/bookings/${bookingId}/approve`, {
+      method: 'POST',
+    });
+  }
+
+  async rejectOwnerBooking(bookingId: string, reason: string): Promise<BookingDetail> {
+    return this.request<BookingDetail>(`/owner/bookings/${bookingId}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  }
+
+  // Payments
+  async createPaymentOrder(bookingId: string, provider: PaymentProvider = 'RAZORPAY'): Promise<PaymentOrder> {
+    return this.request<PaymentOrder>('/payments/orders', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, provider }),
+    });
+  }
+
+  async confirmPayment(
+    bookingId: string,
+    providerOrderId: string,
+    providerPaymentId: string,
+    signature: string
+  ): Promise<PaymentConfirmResponse> {
+    return this.request<PaymentConfirmResponse>('/payments/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, providerOrderId, providerPaymentId, signature }),
     });
   }
 }

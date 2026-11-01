@@ -10,7 +10,8 @@ import {
   X,
   Compass,
   PlusCircle,
-  Package
+  Package,
+  Calendar
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -54,6 +55,12 @@ export const Navbar: React.FC = () => {
                 <Compass className="w-4 h-4 text-rentora-slate" />
                 Browse Market
               </Link>
+              {isAuthenticated && (
+                <Link to="/bookings" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
+                  <Calendar className="w-4 h-4 text-rentora-slate" />
+                  My Bookings
+                </Link>
+              )}
               {isAuthenticated && isOwner && (
                 <>
                   <Link to="/owner/listings" className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5">
@@ -213,6 +220,13 @@ export const Navbar: React.FC = () => {
                   🛡️ Admin Moderation Queue
                 </Link>
               )}
+              <Link
+                to="/bookings"
+                onClick={() => setMenuOpen(false)}
+                className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+              >
+                My Bookings & Reservations
+              </Link>
               <Link
                 to="/profile"
                 onClick={() => setMenuOpen(false)}

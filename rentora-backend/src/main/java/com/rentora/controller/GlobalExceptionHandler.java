@@ -7,6 +7,7 @@ import com.rentora.exception.InvalidTokenException;
 import com.rentora.exception.PolicyViolationException;
 import com.rentora.exception.ResourceNotFoundException;
 import com.rentora.exception.UnauthorizedActionException;
+import com.rentora.exception.BookingConflictException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -78,6 +79,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleDuplicateEmail(DuplicateEmailException ex) {
         ApiErrorResponse response = new ApiErrorResponse(
                 "AUTH_DUPLICATE_EMAIL",
+                ex.getMessage(),
+                getTraceId()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(BookingConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleBookingConflict(BookingConflictException ex) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                "BOOKING_DATES_UNAVAILABLE",
                 ex.getMessage(),
                 getTraceId()
         );

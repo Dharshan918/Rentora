@@ -13,6 +13,7 @@ import { ProductDetailsPage } from './pages/ProductDetailsPage';
 import { ListingWizardPage } from './pages/ListingWizardPage';
 import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { AdminModerationPage } from './pages/AdminModerationPage';
+import { RenterBookingsPage } from './pages/RenterBookingsPage';
 
 // Protected Route Guard
 const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole?: string }> = ({ 
@@ -61,6 +62,14 @@ export const AppContent: React.FC = () => {
             element={
               <ProtectedRoute>
                 <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <RenterBookingsPage />
               </ProtectedRoute>
             }
           />

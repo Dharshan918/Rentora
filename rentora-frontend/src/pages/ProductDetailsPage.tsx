@@ -13,6 +13,7 @@ import {
   Clock,
   FileText
 } from 'lucide-react';
+import { BookingWidget } from '../components/booking/BookingWidget';
 
 export const ProductDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -183,85 +184,44 @@ export const ProductDetailsPage: React.FC = () => {
         {/* Right Column: Sticky Pricing & Action Card */}
         <div className="lg:col-span-1 space-y-6 lg:sticky lg:top-24">
           
-          <div className="card space-y-6 border border-gray-200 shadow-elevated">
-            
-            {/* Header / Badges */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rentora-indigo/10 text-rentora-indigo">
-                  {conditionLabels[product.condition] || product.condition}
-                </span>
-                <span className="text-xs text-rentora-teal font-semibold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  Verified
-                </span>
-              </div>
-
-              <h1 className="text-2xl font-bold text-rentora-midnight tracking-tight leading-tight">
-                {product.title}
-              </h1>
-
-              <div className="flex items-center gap-1.5 text-xs text-rentora-slate">
-                <MapPin className="w-3.5 h-3.5 text-rentora-slate shrink-0" />
-                <span>{product.area ? `${product.area}, ${product.city}` : product.city}</span>
-              </div>
+          {/* Header Card */}
+          <div className="card space-y-4 border border-gray-100 shadow-card">
+            <div className="flex items-center justify-between">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rentora-indigo/10 text-rentora-indigo">
+                {conditionLabels[product.condition] || product.condition}
+              </span>
+              <span className="text-xs text-rentora-teal font-semibold flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Verified Listing
+              </span>
             </div>
 
-            {/* Pricing Section */}
-            <div className="p-4 rounded-2xl bg-rentora-cloud space-y-3">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs text-rentora-slate">Daily Rental Rate</span>
-                <div className="text-2xl font-extrabold text-rentora-midnight">
-                  ₹{Number(product.dailyPrice).toLocaleString('en-IN')}{' '}
-                  <span className="text-xs font-normal text-rentora-slate">/ day</span>
-                </div>
-              </div>
+            <h1 className="text-2xl font-bold text-rentora-midnight tracking-tight leading-tight">
+              {product.title}
+            </h1>
 
-              <div className="flex items-baseline justify-between text-xs text-rentora-slate pt-2 border-t border-gray-200">
-                <span>Refundable Deposit</span>
-                <span className="font-semibold text-rentora-midnight">
-                  ₹{Number(product.deposit).toLocaleString('en-IN')}
-                </span>
-              </div>
-
-              <div className="text-[11px] text-rentora-slate pt-1 leading-snug">
-                * Security deposit is fully protected and refunded upon safe return of the item.
-              </div>
+            <div className="flex items-center gap-1.5 text-xs text-rentora-slate">
+              <MapPin className="w-3.5 h-3.5 text-rentora-slate shrink-0" />
+              <span>{product.area ? `${product.area}, ${product.city}` : product.city}</span>
             </div>
 
-            {/* Booking CTA (Disabled until Phase 3) */}
-            <div className="space-y-2">
-              <button
-                disabled
-                className="btn-primary w-full opacity-60 cursor-not-allowed py-3.5 text-sm flex-col gap-0.5"
-                title="Booking & payment flow is launching in Phase 3"
-              >
-                <span>Request to Rent</span>
-                <span className="text-[10px] font-normal opacity-90">
-                  (Booking & Payments Launching in Phase 3)
-                </span>
-              </button>
-              <div className="text-[11px] text-center text-rentora-slate">
-                Phase 2 marketplace viewing enabled. Transactions unlock in Phase 3.
-              </div>
-            </div>
-
-            {/* Owner Mini-Profile */}
-            <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-rentora-lavender/30 flex items-center justify-center text-rentora-indigo font-bold text-sm">
+            {/* Owner Summary */}
+            <div className="pt-3 border-t border-gray-100 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-rentora-lavender/30 flex items-center justify-center text-rentora-indigo font-bold text-xs">
                 {product.owner.name.charAt(0).toUpperCase()}
               </div>
-              <div className="flex-1 truncate">
-                <div className="text-xs text-rentora-slate">Listed by</div>
-                <div className="text-sm font-bold text-rentora-midnight truncate">{product.owner.name}</div>
+              <div className="flex-1 truncate text-xs">
+                <span className="text-rentora-slate block text-[10px]">Owner</span>
+                <span className="font-bold text-rentora-midnight truncate block">{product.owner.name}</span>
               </div>
-              <div className="text-[10px] text-rentora-slate text-right">
-                Member since<br />
-                {new Date(product.owner.memberSince).getFullYear()}
-              </div>
+              <span className="text-[10px] text-rentora-slate">
+                Since {new Date(product.owner.memberSince).getFullYear()}
+              </span>
             </div>
-
           </div>
+
+          {/* Live Booking & Calculation Widget */}
+          <BookingWidget product={product} />
 
         </div>
 
