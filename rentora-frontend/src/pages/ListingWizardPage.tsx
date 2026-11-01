@@ -12,7 +12,8 @@ import {
   AlertCircle, 
   Loader2, 
   Navigation,
-  Bot
+  Bot,
+  Sparkles
 } from 'lucide-react';
 
 export const ListingWizardPage: React.FC = () => {
@@ -40,6 +41,49 @@ export const ListingWizardPage: React.FC = () => {
 
   // Uploaded Images
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  // AI Listing Assistant State (FR-16)
+  const [aiNotes, setAiNotes] = useState('');
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiSuccessMsg, setAiSuccessMsg] = useState<string | null>(null);
+
+  const handleGenerateAiDraft = async () => {
+    if (!aiNotes.trim()) return;
+    setIsGeneratingAi(true);
+    setAiSuccessMsg(null);
+    setErrorMsg(null);
+    try {
+      const draft = await api.generateListingDraft({ notes: aiNotes });
+      setTitle(draft.title);
+      setDescription(draft.description);
+      if (draft.suggestedCondition) {
+        setCondition(draft.suggestedCondition as ProductCondition);
+      }
+      if (draft.suggestedDailyPrice) {
+        setDailyPrice(draft.suggestedDailyPrice.toString());
+      }
+      if (draft.suggestedDeposit) {
+        setDeposit(draft.suggestedDeposit.toString());
+      }
+      if (draft.suggestedRentalTerms) {
+        setRentalTerms(draft.suggestedRentalTerms);
+      }
+      if (draft.suggestedCategorySlug) {
+        const matched = categories.find(c => 
+          c.slug.toLowerCase() === draft.suggestedCategorySlug.toLowerCase() ||
+          c.name.toLowerCase().includes(draft.suggestedCategorySlug.toLowerCase())
+        );
+        if (matched) {
+          setCategoryId(matched.categoryId);
+        }
+      }
+      setAiSuccessMsg(`✨ Listing drafted by AI! Please review and adjust the fields below.`);
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to generate AI draft");
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
 
   useEffect(() => {
     api.getFlatCategories().then(setCategories).catch(console.error);
@@ -237,6 +281,57 @@ export const ListingWizardPage: React.FC = () => {
         {step === 1 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-rentora-midnight">Step 1: Basic Information</h2>
+
+            {/* AI Auto-Draft Assistant Box (FR-16, UC-11) */}
+            <div className="p-4 bg-gradient-to-r from-[#5B5FEF]/5 via-[#22C7B8]/5 to-transparent rounded-2xl border border-[#5B5FEF]/20 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#5B5FEF] text-white flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-[#22C7B8]" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-bold text-[#171A2F]">Auto-Draft Listing with Gemini AI</h3>
+                    <p className="text-[11px] text-[#697087]">Paste raw bullet points or specs to auto-fill title, description, category & pricing</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={aiNotes}
+                  onChange={(e) => setAiNotes(e.target.value)}
+                  placeholder="e.g. Sony A7 III with 28-70mm lens, like new, 2 batteries, charger, carry case"
+                  className="flex-1 px-3 py-2 text-xs bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-[#5B5FEF]"
+                  disabled={isGeneratingAi}
+                />
+                <button
+                  type="button"
+                  onClick={handleGenerateAiDraft}
+                  disabled={isGeneratingAi || !aiNotes.trim()}
+                  className="px-4 py-2 bg-[#5B5FEF] hover:bg-[#464AD6] text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+                >
+                  {isGeneratingAi ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Drafting...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Generate Draft
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {aiSuccessMsg && (
+                <div className="text-[11px] font-medium text-[#0F8A7D] bg-[#22C7B8]/10 px-3 py-1.5 rounded-lg border border-[#22C7B8]/20 flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{aiSuccessMsg}</span>
+                </div>
+              )}
+            </div>
 
             <div>
               <label className="block text-xs font-semibold uppercase text-rentora-midnight mb-1.5">

@@ -18,6 +18,15 @@ import {
   PaymentConfirmResponse,
   PaymentProvider
 } from '../types/booking';
+import {
+  AiListingDraftRequest,
+  AiListingDraftResponse,
+  AiChatRequest,
+  AiChatResponse,
+  PolicyRagRequest,
+  PolicyRagResponse,
+  AiRecommendationResponse
+} from '../types/ai';
 
 const API_BASE = '/api/v1';
 
@@ -383,6 +392,36 @@ class ApiService {
       method: 'POST',
       body: JSON.stringify({ bookingId, providerOrderId, providerPaymentId, signature }),
     });
+  }
+
+  // AI & Gemini Services (Phase 4)
+  async generateListingDraft(data: AiListingDraftRequest): Promise<AiListingDraftResponse> {
+    return this.request<AiListingDraftResponse>('/ai/listing-draft', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async sendAiChat(data: AiChatRequest): Promise<AiChatResponse> {
+    return this.request<AiChatResponse>('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async queryPolicyHelp(data: PolicyRagRequest): Promise<PolicyRagResponse> {
+    return this.request<PolicyRagResponse>('/ai/policy-help', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getAiRecommendations(category?: string, city?: string): Promise<AiRecommendationResponse> {
+    const params = new URLSearchParams();
+    if (category) params.append('category', category);
+    if (city) params.append('city', city);
+    const qs = params.toString();
+    return this.request<AiRecommendationResponse>(`/ai/recommendations${qs ? `?${qs}` : ''}`);
   }
 }
 

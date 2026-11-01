@@ -24,15 +24,24 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredProducts, setFeaturedProducts] = useState<ProductSummary[]>([]);
+  const [recommendedProducts, setRecommendedProducts] = useState<ProductSummary[]>([]);
+  const [recommendationReason, setRecommendationReason] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchFeatured = async () => {
       try {
-        const res = await api.getProducts({ page: 0, size: 4, sortBy: 'newest' });
+        const [res, recRes] = await Promise.all([
+          api.getProducts({ page: 0, size: 4, sortBy: 'newest' }),
+          api.getAiRecommendations().catch(() => ({ recommendations: [], recommendationReason: '', provider: '' }))
+        ]);
         setFeaturedProducts(res.content || []);
+        if (recRes && recRes.recommendations) {
+          setRecommendedProducts(recRes.recommendations.slice(0, 4));
+          setRecommendationReason(recRes.recommendationReason || 'Popular verified equipment near you');
+        }
       } catch (err) {
-        console.error('Failed to fetch featured products:', err);
+        console.error('Failed to fetch products:', err);
       } finally {
         setLoading(false);
       }
@@ -173,6 +182,33 @@ export const HomePage: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* AI Recommendations (FR-19, UC-14) */}
+      {recommendedProducts.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-rentora-midnight">Recommended For You</h2>
+                <span className="px-2.5 py-0.5 text-[10px] font-bold bg-[#22C7B8]/15 text-[#0F8A7D] rounded-full border border-[#22C7B8]/30 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#22C7B8]" />
+                  AI Curated
+                </span>
+              </div>
+              <p className="text-sm text-rentora-slate">{recommendationReason}</p>
+            </div>
+            <Link to="/marketplace" className="text-sm font-semibold text-rentora-indigo hover:underline flex items-center gap-1">
+              Explore All <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {recommendedProducts.map(p => (
+              <ProductCard key={p.productId} product={p} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Featured / Trending Listings */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

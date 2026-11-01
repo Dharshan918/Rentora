@@ -14,6 +14,7 @@ import { ListingWizardPage } from './pages/ListingWizardPage';
 import { OwnerDashboardPage } from './pages/OwnerDashboardPage';
 import { AdminModerationPage } from './pages/AdminModerationPage';
 import { RenterBookingsPage } from './pages/RenterBookingsPage';
+import { AiChatDrawer } from './components/ai/AiChatDrawer';
 
 // Protected Route Guard
 const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole?: string }> = ({ 
@@ -109,6 +110,7 @@ export const AppContent: React.FC = () => {
           <Route path="*" element={<Navigate to="/marketplace" replace />} />
         </Routes>
       </main>
+      <AiChatDrawer />
       <Footer />
       <BottomNav />
     </div>
