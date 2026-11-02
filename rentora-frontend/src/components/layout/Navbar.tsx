@@ -20,7 +20,8 @@ import {
   Search,
   Heart,
   ShoppingCart,
-  UserCheck
+  UserCheck,
+  HelpCircle
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -149,11 +150,21 @@ export const Navbar: React.FC = () => {
               </Link>
 
               <Link 
-                to="/listings/new" 
+                to="/lend-with-rentora" 
                 className="text-sm font-semibold text-rentora-indigo hover:text-rentora-midnight transition-colors flex items-center gap-1.5"
+                title="Lend & Earn"
               >
                 <PlusCircle className="w-4 h-4 text-rentora-teal" />
                 <span>+ Lend Gear</span>
+              </Link>
+
+              <Link
+                to="/help"
+                className="text-sm font-medium text-rentora-slate hover:text-rentora-midnight transition-colors flex items-center gap-1"
+                title="Help & FAQ"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span className="hidden xl:inline">Help</span>
               </Link>
             </nav>
 
@@ -315,11 +326,19 @@ export const Navbar: React.FC = () => {
               )}
             </Link>
             <Link
-              to="/listings/new"
+              to="/lend-with-rentora"
               onClick={() => setMenuOpen(false)}
               className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-indigo hover:bg-rentora-cloud font-semibold"
             >
-              + List an Item to Rent
+              + Lend Gear & Earn
+            </Link>
+            <Link
+              to="/help"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+            >
+              <HelpCircle className="w-4 h-4 text-rentora-slate" />
+              <span>Help Center & FAQ</span>
             </Link>
             {isAuthenticated ? (
               <>

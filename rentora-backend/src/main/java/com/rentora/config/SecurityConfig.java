@@ -100,6 +100,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhooks/**").permitAll()
                         .requestMatchers("/api/v1/ai/chat", "/api/v1/ai/policy-help", "/api/v1/ai/recommendations").permitAll()
                         .requestMatchers("/api/v1/cms/**", "/api/v1/locations/**", "/api/v1/search/**").permitAll()
+                        .requestMatchers("/api/v1/coupons/**", "/api/v1/waitlist/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 

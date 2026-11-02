@@ -17,6 +17,7 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { BookingWidget } from '../components/booking/BookingWidget';
+import { VoteToLaunchBadge } from '../components/discovery/VoteToLaunchBadge';
 import { useWishlist } from '../context/WishlistContext';
 
 export const ProductDetailsPage: React.FC = () => {
@@ -287,6 +288,9 @@ export const ProductDetailsPage: React.FC = () => {
 
           {/* Live Booking & Calculation Widget */}
           <BookingWidget product={product} />
+
+          {/* Vote to Launch / Community Demand Badge (FR-36 & Screenshot 4) */}
+          <VoteToLaunchBadge productId={product.productId} categorySlug={product.category.slug} />
 
         </div>
 

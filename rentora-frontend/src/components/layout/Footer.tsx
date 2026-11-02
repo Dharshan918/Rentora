@@ -138,6 +138,14 @@ export const Footer: React.FC = () => {
                 <Leaf className="w-3.5 h-3.5 text-rentora-teal shrink-0" />
                 <span>Sustainable Sharing Economy</span>
               </li>
+              <li className="pt-2">
+                <Link to="/lend-with-rentora" className="text-rentora-teal hover:underline font-bold block">
+                  → Lend Gear & Earn
+                </Link>
+                <Link to="/help" className="text-rentora-lavender hover:underline block pt-1">
+                  → Help Center & FAQ
+                </Link>
+              </li>
             </ul>
           </div>
 

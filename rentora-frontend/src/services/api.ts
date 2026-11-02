@@ -586,6 +586,38 @@ class ApiService {
       body: JSON.stringify(data),
     });
   }
+
+  // Slice D: Coupons & Promo Codes (FR-32)
+  async getCoupons(): Promise<any[]> {
+    return this.request<any[]>('/coupons');
+  }
+
+  async validateCoupon(code: string, cartAmount: number): Promise<any> {
+    return this.request<any>('/coupons/validate', {
+      method: 'POST',
+      body: JSON.stringify({ code, cartAmount }),
+    });
+  }
+
+  // Slice D: Delivery Options (FR-33)
+  async getProductDeliveryOptions(productId: string): Promise<any> {
+    return this.request<any>(`/products/${productId}/delivery-options`);
+  }
+
+  // Slice D: Waitlist & Vote to Launch (FR-36)
+  async joinWaitlist(data: { productId?: string; categorySlug?: string; city: string; email?: string; phone?: string }): Promise<any> {
+    return this.request<any>('/waitlist', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getWaitlistStatus(productId?: string, city?: string): Promise<any> {
+    const query = new URLSearchParams();
+    if (productId) query.set('productId', productId);
+    if (city) query.set('city', city);
+    return this.request<any>(`/waitlist/status?${query.toString()}`);
+  }
 }
 
 export const api = new ApiService();

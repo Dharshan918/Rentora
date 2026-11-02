@@ -23,6 +23,8 @@ import { WishlistPage } from './pages/WishlistPage';
 import { CityLandingPage } from './pages/CityLandingPage';
 import { CartPage } from './pages/CartPage';
 import { KycVerificationPage } from './pages/KycVerificationPage';
+import { HelpCenterPage } from './pages/HelpCenterPage';
+import { LendLandingPage } from './pages/LendLandingPage';
 import { AiChatDrawer } from './components/ai/AiChatDrawer';
 
 // Protected Route Guard
@@ -65,6 +67,9 @@ export const AppContent: React.FC = () => {
           <Route path="/explore" element={<Navigate to="/marketplace" replace />} />
           <Route path="/c/:citySlug" element={<CityLandingPage />} />
           <Route path="/products/:id" element={<ProductDetailsPage />} />
+          <Route path="/help" element={<HelpCenterPage />} />
+          <Route path="/faq" element={<HelpCenterPage />} />
+          <Route path="/lend-with-rentora" element={<LendLandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           
