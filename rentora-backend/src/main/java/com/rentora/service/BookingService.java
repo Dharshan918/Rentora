@@ -53,7 +53,8 @@ public class BookingService {
     public PriceQuoteDto getQuote(PriceQuoteRequest request) {
         Product product = productRepository.findById(request.productId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.productId()));
-        return pricingService.calculateQuote(product, request.startDate(), request.endDate());
+        boolean dp = Boolean.TRUE.equals(request.damageProtection());
+        return pricingService.calculateQuote(product, request.variantId(), request.startDate(), request.endDate(), dp);
     }
 
     @Transactional

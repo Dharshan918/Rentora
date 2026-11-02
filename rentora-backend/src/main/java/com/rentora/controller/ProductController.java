@@ -27,13 +27,47 @@ public class ProductController {
     private final ProductService productService;
     private final ProductAvailabilityService availabilityService;
     private final com.rentora.service.SocialProofService socialProofService;
+    private final com.rentora.repository.ProductVariantRepository variantRepository;
+    private final com.rentora.repository.ProductPricingTierRepository pricingTierRepository;
 
     public ProductController(ProductService productService,
                              ProductAvailabilityService availabilityService,
-                             com.rentora.service.SocialProofService socialProofService) {
+                             com.rentora.service.SocialProofService socialProofService,
+                             com.rentora.repository.ProductVariantRepository variantRepository,
+                             com.rentora.repository.ProductPricingTierRepository pricingTierRepository) {
         this.productService = productService;
         this.availabilityService = availabilityService;
         this.socialProofService = socialProofService;
+        this.variantRepository = variantRepository;
+        this.pricingTierRepository = pricingTierRepository;
+    }
+
+    @GetMapping("/{id}/variants")
+    @Operation(summary = "Get product variants and accessory bundles (FR-30)")
+    public ResponseEntity<java.util.List<com.rentora.dto.ProductVariantDto>> getVariants(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(variantRepository.findByProduct_ProductIdOrderByDisplayOrderAsc(id).stream()
+                .map(v -> new com.rentora.dto.ProductVariantDto(
+                        v.getVariantId(),
+                        v.getProduct().getProductId(),
+                        v.getVariantName(),
+                        v.getDailyPrice(),
+                        v.getDeposit(),
+                        v.getDescription(),
+                        v.getDisplayOrder()
+                )).toList());
+    }
+
+    @GetMapping("/{id}/tiers")
+    @Operation(summary = "Get long-duration rental discount tiers (FR-30)")
+    public ResponseEntity<java.util.List<com.rentora.dto.ProductPricingTierDto>> getPricingTiers(@PathVariable("id") UUID id) {
+        return ResponseEntity.ok(pricingTierRepository.findByProduct_ProductIdOrderByMinDaysAsc(id).stream()
+                .map(t -> new com.rentora.dto.ProductPricingTierDto(
+                        t.getTierId(),
+                        t.getProduct().getProductId(),
+                        t.getMinDays(),
+                        t.getDiscountPercentage(),
+                        t.getTierLabel()
+                )).toList());
     }
 
     @GetMapping("/{id}/social-proof")

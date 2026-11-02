@@ -104,7 +104,7 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                         // Role-based Endpoints
-                        .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers("/api/v1/admin/**", "/api/v1/kyc/admin/**").hasAuthority("ROLE_ADMIN")
 
                         // Authenticated
                         .anyRequest().authenticated()

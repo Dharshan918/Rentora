@@ -14,5 +14,13 @@ public record PriceQuoteRequest(
         LocalDate startDate,
 
         @NotNull(message = "End date is required")
-        LocalDate endDate
-) {}
+        LocalDate endDate,
+
+        UUID variantId,
+
+        Boolean damageProtection
+) {
+    public PriceQuoteRequest(UUID productId, LocalDate startDate, LocalDate endDate) {
+        this(productId, startDate, endDate, null, false);
+    }
+}

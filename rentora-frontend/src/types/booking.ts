@@ -22,6 +22,10 @@ export interface PriceQuote {
   tax: number;
   total: number;
   currency: string;
+  originalRentalAmount?: number;
+  discountAmount?: number;
+  damageProtectionFee?: number;
+  appliedTier?: string;
 }
 
 export interface BookingEvent {

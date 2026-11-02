@@ -18,7 +18,9 @@ import {
   MapPin,
   ChevronDown,
   Search,
-  Heart
+  Heart,
+  ShoppingCart,
+  UserCheck
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -135,6 +137,15 @@ export const Navbar: React.FC = () => {
                     {wishlistIds.size}
                   </span>
                 )}
+              </Link>
+
+              <Link 
+                to="/cart" 
+                className="text-sm font-medium text-rentora-midnight hover:text-rentora-indigo transition-colors flex items-center gap-1.5 relative"
+                title="Rental Cart"
+              >
+                <ShoppingCart className="w-4 h-4 text-rentora-slate hover:text-rentora-indigo" />
+                <span>Cart</span>
               </Link>
 
               <Link 
@@ -271,6 +282,22 @@ export const Navbar: React.FC = () => {
               className="block px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
             >
               My Rentals & Orders
+            </Link>
+            <Link
+              to="/cart"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+            >
+              <ShoppingCart className="w-4 h-4 text-rentora-slate" />
+              <span>Rental Cart</span>
+            </Link>
+            <Link
+              to="/kyc"
+              onClick={() => setMenuOpen(false)}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl text-base font-medium text-rentora-midnight hover:bg-rentora-cloud"
+            >
+              <UserCheck className="w-4 h-4 text-rentora-indigo" />
+              <span>KYC Identity Verification</span>
             </Link>
             <Link
               to="/wishlist"

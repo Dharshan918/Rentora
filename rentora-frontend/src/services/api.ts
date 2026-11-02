@@ -318,10 +318,10 @@ class ApiService {
   }
 
   // Bookings
-  async getQuote(productId: string, startDate: string, endDate: string): Promise<PriceQuote> {
+  async getQuote(productId: string, startDate: string, endDate: string, variantId?: string, damageProtection?: boolean): Promise<PriceQuote> {
     return this.request<PriceQuote>('/bookings/quote', {
       method: 'POST',
-      body: JSON.stringify({ productId, startDate, endDate }),
+      body: JSON.stringify({ productId, startDate, endDate, variantId, damageProtection }),
     });
   }
 
@@ -533,6 +533,58 @@ class ApiService {
       verifiedOwner: boolean;
       isNew: boolean;
     }>(`/products/${productId}/social-proof`);
+  }
+
+  // Variants & Pricing Tiers (FR-30)
+  async getProductVariants(productId: string): Promise<any[]> {
+    return this.request<any[]>(`/products/${productId}/variants`);
+  }
+
+  async getProductPricingTiers(productId: string): Promise<any[]> {
+    return this.request<any[]>(`/products/${productId}/tiers`);
+  }
+
+  // Cart & Multi-Item Checkout (FR-31)
+  async getCart(): Promise<any> {
+    return this.request<any>('/cart');
+  }
+
+  async addToCart(data: { productId: string; variantId?: string; startDate: string; endDate: string; damageProtection?: boolean }): Promise<any> {
+    return this.request<any>('/cart/items', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateCartItem(cartItemId: string, data: { startDate?: string; endDate?: string; damageProtection?: boolean; variantId?: string }): Promise<any> {
+    return this.request<any>(`/cart/items/${cartItemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async removeCartItem(cartItemId: string): Promise<void> {
+    return this.request<void>(`/cart/items/${cartItemId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async clearCart(): Promise<void> {
+    return this.request<void>('/cart', {
+      method: 'DELETE',
+    });
+  }
+
+  // KYC Verification (FR-32)
+  async getKycStatus(): Promise<any> {
+    return this.request<any>('/kyc/status');
+  }
+
+  async submitKyc(data: { documentType: string; documentNumber: string; frontImageUrl: string; backImageUrl?: string; selfieImageUrl?: string }): Promise<any> {
+    return this.request<any>('/kyc/submit', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 }
 

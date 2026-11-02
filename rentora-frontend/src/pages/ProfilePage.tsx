@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { 
@@ -10,7 +11,8 @@ import {
   Plus, 
   CheckCircle2, 
   Loader2,
-  Navigation
+  Navigation,
+  UserCheck
 } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -178,6 +180,28 @@ export const ProfilePage: React.FC = () => {
               <span className="font-medium text-rentora-midnight">
                 {new Date(profile.createdAt).toLocaleDateString()}
               </span>
+            </div>
+
+            {/* Identity Verification KYC Card */}
+            <div className="p-3 rounded-xl bg-rentora-indigo/5 border border-rentora-indigo/20 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-rentora-midnight flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-rentora-indigo" />
+                  ID Verification
+                </span>
+                <span className="text-[10px] font-bold text-rentora-indigo bg-rentora-indigo/10 px-1.5 py-0.5 rounded">
+                  KYC
+                </span>
+              </div>
+              <p className="text-[11px] text-rentora-slate leading-tight">
+                Verify Government ID for express approvals and high-value rentals.
+              </p>
+              <Link
+                to="/kyc"
+                className="text-xs font-bold text-rentora-indigo hover:underline block pt-0.5"
+              >
+                Go to KYC Center →
+              </Link>
             </div>
           </div>
 

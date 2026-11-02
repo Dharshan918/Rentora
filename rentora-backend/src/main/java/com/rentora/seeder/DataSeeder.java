@@ -32,6 +32,8 @@ public class DataSeeder implements CommandLineRunner {
     private final ProductRepository productRepository;
     private final ProductImageRepository imageRepository;
     private final ProductAvailabilityRepository availabilityRepository;
+    private final com.rentora.repository.ProductVariantRepository variantRepository;
+    private final com.rentora.repository.ProductPricingTierRepository pricingTierRepository;
     private final PasswordEncoder passwordEncoder;
     private final Path storageDirectory;
 
@@ -42,6 +44,8 @@ public class DataSeeder implements CommandLineRunner {
             ProductRepository productRepository,
             ProductImageRepository imageRepository,
             ProductAvailabilityRepository availabilityRepository,
+            com.rentora.repository.ProductVariantRepository variantRepository,
+            com.rentora.repository.ProductPricingTierRepository pricingTierRepository,
             PasswordEncoder passwordEncoder,
             @Value("${rentora.storage.local-dir:uploads/images}") String localDir) {
         this.userRepository = userRepository;
@@ -50,6 +54,8 @@ public class DataSeeder implements CommandLineRunner {
         this.productRepository = productRepository;
         this.imageRepository = imageRepository;
         this.availabilityRepository = availabilityRepository;
+        this.variantRepository = variantRepository;
+        this.pricingTierRepository = pricingTierRepository;
         this.passwordEncoder = passwordEncoder;
         this.storageDirectory = Paths.get(localDir).toAbsolutePath().normalize();
     }
@@ -324,6 +330,32 @@ public class DataSeeder implements CommandLineRunner {
                         "BLOCKED"
                 );
                 availabilityRepository.save(block);
+            }
+
+            // Seed duration pricing tiers (FR-30)
+            com.rentora.domain.ProductPricingTier tierWeekly = new com.rentora.domain.ProductPricingTier(
+                    saved, 7, new BigDecimal("8.00"), "Weekly Saver (8% Off)"
+            );
+            com.rentora.domain.ProductPricingTier tierMonthly = new com.rentora.domain.ProductPricingTier(
+                    saved, 30, new BigDecimal("15.00"), "Monthly Saver (15% Off)"
+            );
+            pricingTierRepository.saveAll(List.of(tierWeekly, tierMonthly));
+
+            // Seed variants for PlayStation 5 listing
+            if (saved.getTitle().contains("PlayStation")) {
+                com.rentora.domain.ProductVariant v1 = new com.rentora.domain.ProductVariant(
+                        saved, "PS5 + 1 Controller", new BigDecimal("649.00"), new BigDecimal("3500.00"),
+                        "Single DualSense controller setup for solo adventure and single-player games", 0
+                );
+                com.rentora.domain.ProductVariant v2 = new com.rentora.domain.ProductVariant(
+                        saved, "PS5 + 2 Controllers", new BigDecimal("750.00"), new BigDecimal("4000.00"),
+                        "Standard duo bundle with 2 DualSense controllers and charging base", 1
+                );
+                com.rentora.domain.ProductVariant v3 = new com.rentora.domain.ProductVariant(
+                        saved, "PS5 + 4 Controllers + Party Pack", new BigDecimal("949.00"), new BigDecimal("5000.00"),
+                        "Full party gaming setup with 4 wireless controllers and fast dock", 2
+                );
+                variantRepository.saveAll(List.of(v1, v2, v3));
             }
         }
     }

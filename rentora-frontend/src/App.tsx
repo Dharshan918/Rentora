@@ -21,6 +21,8 @@ import { RenterBookingsPage } from './pages/RenterBookingsPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { WishlistPage } from './pages/WishlistPage';
 import { CityLandingPage } from './pages/CityLandingPage';
+import { CartPage } from './pages/CartPage';
+import { KycVerificationPage } from './pages/KycVerificationPage';
 import { AiChatDrawer } from './components/ai/AiChatDrawer';
 
 // Protected Route Guard
@@ -95,6 +97,22 @@ export const AppContent: React.FC = () => {
             element={
               <ProtectedRoute>
                 <RenterBookingsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <CartPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/kyc"
+            element={
+              <ProtectedRoute>
+                <KycVerificationPage />
               </ProtectedRoute>
             }
           />
