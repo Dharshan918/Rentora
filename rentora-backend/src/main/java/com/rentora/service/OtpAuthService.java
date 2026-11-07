@@ -125,7 +125,8 @@ public class OtpAuthService {
                 phone,
                 60,
                 otpRequest.getExpiresAt(),
-                "A 6-digit verification code has been dispatched to " + phone
+                "A 6-digit verification code has been dispatched to " + phone,
+                rawOtp
         );
     }
 

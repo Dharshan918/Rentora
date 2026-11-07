@@ -15,7 +15,8 @@ import {
   Gamepad2,
   Wrench,
   Dumbbell,
-  Tent
+  Tent,
+  Sparkles
 } from 'lucide-react';
 
 interface LoginModalProps {
@@ -34,6 +35,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, redirec
   // Phone OTP state
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
+  const [devOtp, setDevOtp] = useState<string | null>(null);
   const [acceptTerms, setAcceptTerms] = useState(true);
   const [cooldown, setCooldown] = useState(0);
 
@@ -74,6 +76,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, redirec
     setIsSubmitting(true);
     try {
       const res = await api.sendOtp(cleanPhone);
+      if (res && res.devOtp) {
+        setDevOtp(res.devOtp);
+      }
       setCooldown(res.cooldownSeconds || 60);
       setStep('VERIFY');
     } catch (err: any) {
@@ -344,6 +349,21 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, redirec
                   <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
                     <span>{errorMessage}</span>
+                  </div>
+                )}
+
+                {devOtp && (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
+                    <div className="font-bold flex items-center gap-1.5 text-amber-800">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Development Mode (Console Dispatch)</span>
+                    </div>
+                    <p className="text-[11px] text-amber-700">
+                      SMS gateways are simulated in local development. Your 6-digit code is:
+                    </p>
+                    <div className="text-base font-black text-amber-900 tracking-widest bg-white px-2 py-1 rounded-lg border border-amber-200 text-center font-mono">
+                      {devOtp}
+                    </div>
                   </div>
                 )}
 
