@@ -558,6 +558,21 @@ class ApiService {
     });
   }
 
+  // Trust, Safety & Fraud Defenses (Slice 7, FR-28, FR-29, FR-30)
+  async evaluateRisk(data: { userId?: string; accountAgeDays?: number; isKycVerified?: boolean; recentBookingCount1h?: number; cartReplacementValue?: number; ipCountry?: string; userCountry?: string }): Promise<any> {
+    return this.request<any>('/ai/safety/evaluate-risk', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async generateDisputeProposal(data: { bookingId: string; disputeReason: string; claimAmount: number; securityDeposit: number; rentalTotal?: number; dailyRate?: number; daysLate?: number; inspectionDamageScore?: number; evidenceNotes?: string }): Promise<any> {
+    return this.request<any>('/ai/safety/dispute-proposal', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getAiRecommendations(category?: string, city?: string): Promise<AiRecommendationResponse> {
     const params = new URLSearchParams();
     if (category) params.append('category', category);

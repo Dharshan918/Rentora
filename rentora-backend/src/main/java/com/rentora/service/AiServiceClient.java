@@ -141,6 +141,42 @@ public class AiServiceClient {
         );
     }
 
+    // 1g. Trust & Safety: Fraud Risk Evaluation (Slice 7, FR-28)
+    public Map<String, Object> evaluateRisk(Map<String, Object> request) {
+        return orchestrationAdapter.executeWithFallback(
+                () -> {
+                    String url = aiServiceUrl + "/api/v1/safety/evaluate-risk";
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        return (Map<String, Object>) response.getBody();
+                    }
+                    throw new RuntimeException("Risk evaluation service returned " + response.getStatusCode());
+                },
+                () -> evaluateRiskFallback(request)
+        );
+    }
+
+    // 1h. Trust & Safety: Dispute Settlement Proposal (Slice 7, FR-29, FR-30, TC-07)
+    public Map<String, Object> generateDisputeProposal(Map<String, Object> request) {
+        return orchestrationAdapter.executeWithFallback(
+                () -> {
+                    String url = aiServiceUrl + "/api/v1/safety/dispute-proposal";
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        return (Map<String, Object>) response.getBody();
+                    }
+                    throw new RuntimeException("Dispute proposal service returned " + response.getStatusCode());
+                },
+                () -> generateDisputeProposalFallback(request)
+        );
+    }
+
     private AiListingDraftResponse callListingDraftRemote(AiListingDraftRequest request) {
         String url = aiServiceUrl + "/ai/listing-draft";
         HttpHeaders headers = new HttpHeaders();
@@ -491,5 +527,65 @@ public class AiServiceClient {
             "disclaimer", "NOTICE: This AI condition inspection report is strictly ADVISORY per Rentora Operating Standards (§5.7).",
             "provider", "local-resilient-fallback"
         );
+    }
+
+    public Map<String, Object> evaluateRiskFallback(Map<String, Object> req) {
+        boolean kyc = Boolean.TRUE.equals(req.get("is_kyc_verified"));
+        double cartVal = req.get("cart_replacement_value") != null ? Double.parseDouble(req.get("cart_replacement_value").toString()) : 0.0;
+        int count1h = req.get("recent_booking_count_1h") != null ? Integer.parseInt(req.get("recent_booking_count_1h").toString()) : 0;
+
+        double score = 0.10;
+        if (!kyc && cartVal > 25000) score += 0.40;
+        if (count1h >= 3) score += 0.35;
+
+        score = Math.min(1.0, score);
+        String level = score >= 0.70 ? "HIGH" : score >= 0.40 ? "MEDIUM" : "LOW";
+        String action = score >= 0.70 ? "MANUAL_REVIEW" : score >= 0.40 ? "STEP_UP_KYC" : "ALLOW";
+
+        Map<String, Object> fallback = new HashMap<>();
+        fallback.put("risk_score", score);
+        fallback.put("risk_level", level);
+        fallback.put("recommended_action", action);
+        fallback.put("signals", List.of());
+        fallback.put("explanation", "Local resilient risk evaluation fallback.");
+        fallback.put("autonomous_action_permitted", false);
+        fallback.put("disclaimer", "Risk evaluation is advisory. Account action requires human admin or policy-based verification.");
+        fallback.put("provider", "local-resilient-fallback");
+        return fallback;
+    }
+
+    public Map<String, Object> generateDisputeProposalFallback(Map<String, Object> req) {
+        String bookingId = req.getOrDefault("booking_id", "booking-fallback").toString();
+        String reason = req.getOrDefault("dispute_reason", "General dispute").toString();
+        double claim = req.get("claim_amount") != null ? Double.parseDouble(req.get("claim_amount").toString()) : 0.0;
+        double deposit = req.get("security_deposit") != null ? Double.parseDouble(req.get("security_deposit").toString()) : 0.0;
+
+        boolean wearAndTear = reason.toLowerCase().contains("wear") || reason.toLowerCase().contains("scratch");
+        double deduction = wearAndTear ? 0.0 : Math.min(claim, deposit);
+        double refund = Math.max(0.0, deposit - deduction);
+
+        String proposalId = java.util.UUID.randomUUID().toString();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("booking_id", bookingId);
+        payload.put("dispute_reason", reason);
+        payload.put("claimed_amount", claim);
+        payload.put("security_deposit", deposit);
+        payload.put("proposed_deduction_amount", deduction);
+        payload.put("proposed_refund_to_renter", refund);
+        payload.put("proposed_payout_to_owner", deduction);
+        payload.put("rationale", wearAndTear ? "Normal cosmetic wear-and-tear is non-compensable under platform terms." : "Standard dispute deduction from deposit.");
+        payload.put("dispute_category", wearAndTear ? "WEAR_AND_TEAR" : "DAMAGE");
+        payload.put("autonomous_action_permitted", false);
+        payload.put("disclaimer", "Dispute proposal is advisory under platform rules. Human admin or party consent is required to execute funds transfer.");
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("proposal_id", proposalId);
+        result.put("proposal_type", "DISPUTE_SETTLEMENT");
+        result.put("status", "PENDING");
+        result.put("payload", payload);
+        result.put("expires_at", java.time.Instant.now().plus(java.time.Duration.ofHours(24)).toString());
+        result.put("created_at", java.time.Instant.now().toString());
+        result.put("autonomous_action_permitted", false);
+        return result;
     }
 }

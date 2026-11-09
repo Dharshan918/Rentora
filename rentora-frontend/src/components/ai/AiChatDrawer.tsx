@@ -67,7 +67,8 @@ export const AiChatDrawer: React.FC = () => {
     "Plan and book Sony Alpha A7 for Nov 20 to Nov 22",
     "Book camping tent for this weekend with best coupon",
     "Calculate price for power drill for 3 days",
-    "🔍 Inspect condition: Pre vs Post photo"
+    "🔍 Inspect condition: Pre vs Post photo",
+    "⚖️ Dispute assistant: Camera scratch claim"
   ] : [
     "What is the cancellation refund policy?",
     "Is there a grace period for late returns?",
@@ -163,6 +164,50 @@ export const AiChatDrawer: React.FC = () => {
     }
   };
 
+  const handleDisputeAssistance = async (bookingId: string, reason: string, claim: number, deposit: number) => {
+    if (isLoading) return;
+    const userMsg: AiChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: `⚖️ Request dispute settlement proposal for Booking ${bookingId}: "${reason}" (Claim: ₹${claim}, Deposit: ₹${deposit})`
+    };
+    setMessages(prev => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      const res = await api.generateDisputeProposal({
+        bookingId,
+        disputeReason: reason,
+        claimAmount: claim,
+        securityDeposit: deposit,
+        dailyRate: 1000.0,
+        inspectionDamageScore: 0.50
+      });
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `disp-${Date.now()}`,
+          role: 'assistant',
+          content: "I evaluated the dispute claim against platform rental agreement rules and inspection evidence. Here is the structured settlement proposal:",
+          proposal: res,
+          grounded: true
+        }
+      ]);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          content: "Dispute settlement assistant is currently unavailable. Please file a dispute ticket for human review.",
+          grounded: false
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleFeedback = async (msgIndex: number, rating: 1 | -1) => {
     const msg = messages[msgIndex];
     if (msg.feedback) return;
@@ -243,6 +288,10 @@ export const AiChatDrawer: React.FC = () => {
         "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500",
         "Minor scratch on bottom plate"
       );
+      return;
+    }
+    if (text === "⚖️ Dispute assistant: Camera scratch claim") {
+      handleDisputeAssistance("bk-cam-108", "Camera lens scratch reported by owner after return", 2500, 5000);
       return;
     }
 
@@ -638,13 +687,15 @@ export const AiChatDrawer: React.FC = () => {
                     </div>
                   </div>
                 )}
-                {/* AI Structured Action Proposal Card (Human-in-the-Loop FR-22, TC-07) */}
+                {/* AI Structured Action Proposal Card (Human-in-the-Loop FR-22, FR-29, FR-30, TC-07) */}
                 {msg.proposal && (
                   <div className="mt-3 p-3.5 bg-white rounded-xl border-2 border-[#5B5FEF]/30 shadow-md flex flex-col gap-3">
                     <div className="flex items-center justify-between pb-2 border-b border-gray-100">
                       <div className="flex items-center gap-1.5">
                         <Sparkles className="w-4 h-4 text-[#5B5FEF]" />
-                        <span className="text-xs font-bold text-[#171A2F]">Booking Proposal</span>
+                        <span className="text-xs font-bold text-[#171A2F]">
+                          {msg.proposal.proposal_type === 'DISPUTE_SETTLEMENT' ? 'Dispute Settlement Proposal' : 'Booking Proposal'}
+                        </span>
                       </div>
                       <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
                         msg.proposal.status === 'CONFIRMED' 
@@ -659,46 +710,79 @@ export const AiChatDrawer: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="space-y-1.5 text-xs text-[#171A2F]">
-                      <div className="flex justify-between items-center">
-                        <span className="text-[#697087]">Item:</span>
-                        <span className="font-semibold truncate max-w-[200px]">
-                          {msg.proposal.payload.product_title || 'Rental Item'}
-                        </span>
-                      </div>
-                      {(msg.proposal.payload.start_date || msg.proposal.payload.end_date) && (
+                    {msg.proposal.proposal_type === 'DISPUTE_SETTLEMENT' ? (
+                      <div className="space-y-2 text-xs text-[#171A2F]">
                         <div className="flex justify-between items-center">
-                          <span className="text-[#697087] flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-[#5B5FEF]" />
-                            Dates:
-                          </span>
-                          <span className="font-medium text-[#171A2F]">
-                            {msg.proposal.payload.start_date} → {msg.proposal.payload.end_date}
-                          </span>
+                          <span className="text-[#697087]">Booking ID:</span>
+                          <span className="font-semibold">{msg.proposal.payload.booking_id || 'bk-dispute-101'}</span>
                         </div>
-                      )}
-                      {msg.proposal.payload.coupon_code && (
                         <div className="flex justify-between items-center">
-                          <span className="text-[#697087] flex items-center gap-1">
-                            <Tag className="w-3 h-3 text-[#22C7B8]" />
-                            Coupon:
-                          </span>
-                          <span className="px-1.5 py-0.5 bg-[#22C7B8]/10 text-[#22C7B8] text-[10px] font-bold rounded">
-                            {msg.proposal.payload.coupon_code}
+                          <span className="text-[#697087]">Dispute Category:</span>
+                          <span className="px-1.5 py-0.5 bg-indigo-50 text-[#5B5FEF] font-bold rounded text-[10px]">
+                            {msg.proposal.payload.dispute_category || 'DAMAGE'}
                           </span>
                         </div>
-                      )}
-                      {msg.proposal.payload.deposit_amount != null && (
-                        <div className="flex justify-between items-center text-[#697087]">
-                          <span>Refundable Deposit:</span>
-                          <span>₹{msg.proposal.payload.deposit_amount}</span>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087]">Claimed Amount:</span>
+                          <span className="text-[#E66B70] font-semibold">₹{msg.proposal.payload.claimed_amount}</span>
                         </div>
-                      )}
-                      <div className="pt-1.5 border-t border-gray-100 flex justify-between items-center text-sm font-bold">
-                        <span>Estimated Total:</span>
-                        <span className="text-[#5B5FEF]">₹{msg.proposal.payload.total_amount}</span>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087]">Proposed Deduction:</span>
+                          <span className="font-bold text-[#171A2F]">₹{msg.proposal.payload.proposed_deduction_amount}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087]">Proposed Renter Refund:</span>
+                          <span className="font-bold text-[#22C7B8]">₹{msg.proposal.payload.proposed_refund_to_renter}</span>
+                        </div>
+                        {msg.proposal.payload.rationale && (
+                          <div className="p-2 bg-[#F5F6FC] rounded-lg text-[11px] text-[#697087] leading-relaxed">
+                            <span className="font-semibold text-[#171A2F] block">Grounded Rationale:</span>
+                            {msg.proposal.payload.rationale}
+                          </div>
+                        )}
                       </div>
-                    </div>
+                    ) : (
+                      <div className="space-y-1.5 text-xs text-[#171A2F]">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087]">Item:</span>
+                          <span className="font-semibold truncate max-w-[200px]">
+                            {msg.proposal.payload.product_title || 'Rental Item'}
+                          </span>
+                        </div>
+                        {(msg.proposal.payload.start_date || msg.proposal.payload.end_date) && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-[#697087] flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-[#5B5FEF]" />
+                              Dates:
+                            </span>
+                            <span className="font-medium text-[#171A2F]">
+                              {msg.proposal.payload.start_date} → {msg.proposal.payload.end_date}
+                            </span>
+                          </div>
+                        )}
+                        {msg.proposal.payload.coupon_code && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-[#697087] flex items-center gap-1">
+                              <Tag className="w-3 h-3 text-[#22C7B8]" />
+                              Coupon:
+                            </span>
+                            <span className="px-1.5 py-0.5 bg-[#22C7B8]/10 text-[#22C7B8] text-[10px] font-bold rounded">
+                              {msg.proposal.payload.coupon_code}
+                            </span>
+                          </div>
+                        )}
+                        {msg.proposal.payload.deposit_amount != null && (
+                          <div className="flex justify-between items-center text-[#697087]">
+                            <span>Refundable Deposit:</span>
+                            <span>₹{msg.proposal.payload.deposit_amount}</span>
+                          </div>
+                        )}
+                        <div className="pt-1.5 border-t border-gray-100 flex justify-between items-center text-sm font-bold">
+                          <span>Estimated Total:</span>
+                          <span className="text-[#5B5FEF]">₹{msg.proposal.payload.total_amount}</span>
+                        </div>
+                      </div>
+                    )}
 
                     {/* Human-in-the-Loop Confirmation Actions */}
                     {msg.proposal.status === 'PENDING' && (
@@ -708,7 +792,7 @@ export const AiChatDrawer: React.FC = () => {
                           className="flex-1 py-2 px-3 bg-[#5B5FEF] hover:bg-[#464AD6] text-white rounded-lg text-xs font-semibold shadow-xs hover:shadow transition flex items-center justify-center gap-1.5"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          Confirm & Book
+                          {msg.proposal.proposal_type === 'DISPUTE_SETTLEMENT' ? 'Confirm Settlement' : 'Confirm & Book'}
                         </button>
                         <button
                           onClick={() => handleRejectProposal(msg.proposal!.id, index)}
@@ -723,7 +807,7 @@ export const AiChatDrawer: React.FC = () => {
                       <div className="p-2 bg-[#22C7B8]/10 border border-[#22C7B8]/30 rounded-lg flex items-center justify-between">
                         <span className="text-[11px] text-[#22C7B8] font-bold flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Proposal confirmed! Order created.
+                          {msg.proposal.proposal_type === 'DISPUTE_SETTLEMENT' ? 'Settlement accepted! Funds updated.' : 'Proposal confirmed! Order created.'}
                         </span>
                         <button
                           onClick={() => {
@@ -739,7 +823,7 @@ export const AiChatDrawer: React.FC = () => {
 
                     <div className="text-[10px] text-[#697087] flex items-center gap-1 pt-1 border-t border-gray-50">
                       <ShieldCheck className="w-3 h-3 text-[#22C7B8] shrink-0" />
-                      <span>Zero-Autonomous Invariant: AI never books without manual confirmation.</span>
+                      <span>Zero-Autonomous Invariant: AI never transfers funds without manual confirmation.</span>
                     </div>
                   </div>
                 )}

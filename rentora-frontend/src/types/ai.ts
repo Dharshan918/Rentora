@@ -57,6 +57,15 @@ export interface ProposalPayload {
   discount_amount?: number;
   deposit_amount?: number;
   total_amount?: number;
+  // Dispute Settlement fields (FR-29, FR-30)
+  booking_id?: string;
+  dispute_reason?: string;
+  claimed_amount?: number;
+  proposed_deduction_amount?: number;
+  proposed_refund_to_renter?: number;
+  proposed_payout_to_owner?: number;
+  rationale?: string;
+  dispute_category?: string;
   [key: string]: any;
 }
 
@@ -129,4 +138,33 @@ export interface AiRecommendationResponse {
   recommendations: ProductSummary[];
   recommendationReason: string;
   provider: string;
+}
+
+export interface RiskSignal {
+  code: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  description: string;
+}
+
+export interface RiskEvaluationReport {
+  risk_score: number;
+  risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  signals: RiskSignal[];
+  recommended_action: 'ALLOW' | 'STEP_UP_KYC' | 'MANUAL_REVIEW' | 'BLOCK';
+  explanation: string;
+  autonomous_action_permitted: boolean;
+  disclaimer: string;
+}
+
+export interface DisputeProposalRequest {
+  booking_id: string;
+  dispute_reason: string;
+  claim_amount: number;
+  security_deposit: number;
+  rental_total?: number;
+  daily_rate?: number;
+  days_late?: number;
+  inspection_damage_score?: number;
+  evidence_notes?: string;
+  user_id?: string;
 }

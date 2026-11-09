@@ -272,4 +272,59 @@ public class AiController {
         }
         return ResponseEntity.ok(Map.of("proposalId", id.toString(), "status", "REJECTED"));
     }
+
+    // 10. Fraud & Risk Evaluation (Slice 7, FR-28)
+    @PostMapping("/safety/evaluate-risk")
+    public ResponseEntity<Map<String, Object>> evaluateRisk(@RequestBody Map<String, Object> request) {
+        Map<String, Object> result = aiServiceClient.evaluateRisk(request);
+        return ResponseEntity.ok(result);
+    }
+
+    // 11. Dispute Settlement Proposal (Slice 7, FR-29, FR-30, TC-07)
+    @PostMapping("/safety/dispute-proposal")
+    public ResponseEntity<Map<String, Object>> generateDisputeProposal(
+            @RequestBody Map<String, Object> request,
+            @AuthenticationPrincipal User currentUser) {
+        Map<String, Object> proposal = aiServiceClient.generateDisputeProposal(request);
+
+        // Also persist proposal in ai_proposals table for auditable lifecycle
+        try {
+            String propIdStr = (String) proposal.get("proposal_id");
+            if (propIdStr == null && proposal.containsKey("id")) {
+                propIdStr = proposal.get("id").toString();
+            }
+            if (propIdStr != null) {
+                UUID proposalId = UUID.fromString(propIdStr);
+                String proposalType = (String) proposal.getOrDefault("proposal_type", "DISPUTE_SETTLEMENT");
+                String status = (String) proposal.getOrDefault("status", "PENDING");
+                Object payloadObj = proposal.get("payload");
+                String payloadJson = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(payloadObj);
+
+                UUID userId = currentUser != null ? currentUser.getUserId() : null;
+                if (userId == null) {
+                    List<UUID> uids = jdbcTemplate.queryForList("SELECT user_id FROM users LIMIT 1", UUID.class);
+                    if (!uids.isEmpty()) userId = uids.get(0);
+                }
+
+                String expiresAtStr = (String) proposal.get("expires_at");
+                Instant expiresAt = expiresAtStr != null ? Instant.parse(expiresAtStr) : Instant.now().plus(java.time.Duration.ofHours(24));
+
+                Integer exists = jdbcTemplate.queryForObject("SELECT count(*) FROM ai_proposals WHERE id = ?", Integer.class, proposalId);
+                if (exists != null && exists > 0) {
+                    jdbcTemplate.update(
+                        "UPDATE ai_proposals SET status = ?, payload = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                        status, payloadJson, proposalId
+                    );
+                } else {
+                    jdbcTemplate.update(
+                        "INSERT INTO ai_proposals (id, user_id, proposal_type, status, payload, expires_at, created_at, updated_at) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                        proposalId, userId, proposalType, status, payloadJson, expiresAt
+                    );
+                }
+            }
+        } catch (Exception ignored) {}
+
+        return ResponseEntity.ok(proposal);
+    }
 }
