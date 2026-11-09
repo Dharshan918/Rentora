@@ -13,7 +13,10 @@ import {
   Loader2, 
   Navigation,
   Bot,
-  Sparkles
+  Sparkles,
+  TrendingUp,
+  CheckCircle2,
+  ShieldCheck
 } from 'lucide-react';
 
 export const ListingWizardPage: React.FC = () => {
@@ -42,10 +45,15 @@ export const ListingWizardPage: React.FC = () => {
   // Uploaded Images
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  // AI Listing Assistant State (FR-16)
+  // AI Listing Assistant State (Slice 5, FR-18, FR-19, FR-20, FR-21)
   const [aiNotes, setAiNotes] = useState('');
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [aiSuccessMsg, setAiSuccessMsg] = useState<string | null>(null);
+  const [extractedAttrs, setExtractedAttrs] = useState<any | null>(null);
+  const [pricingGuidance, setPricingGuidance] = useState<any | null>(null);
+  const [qualityScore, setQualityScore] = useState<number | null>(null);
+  const [qualityGrade, setQualityGrade] = useState<string | null>(null);
+  const [qualityChecklist, setQualityChecklist] = useState<any[]>([]);
 
   const handleGenerateAiDraft = async () => {
     if (!aiNotes.trim()) return;
@@ -77,7 +85,23 @@ export const ListingWizardPage: React.FC = () => {
           setCategoryId(matched.categoryId);
         }
       }
-      setAiSuccessMsg(`✨ Listing drafted by AI! Please review and adjust the fields below.`);
+      const rawDraft = draft as any;
+      if (rawDraft.extracted_attributes || rawDraft.extractedAttributes) {
+        setExtractedAttrs(rawDraft.extracted_attributes || rawDraft.extractedAttributes);
+      }
+      if (rawDraft.price_guidance || rawDraft.priceGuidance) {
+        setPricingGuidance(rawDraft.price_guidance || rawDraft.priceGuidance);
+      }
+      if (rawDraft.quality_score || rawDraft.qualityScore) {
+        setQualityScore(rawDraft.quality_score || rawDraft.qualityScore);
+      }
+      if (rawDraft.quality_grade || rawDraft.qualityGrade) {
+        setQualityGrade(rawDraft.quality_grade || rawDraft.qualityGrade);
+      }
+      if (rawDraft.quality_checklist || rawDraft.qualityChecklist) {
+        setQualityChecklist(rawDraft.quality_checklist || rawDraft.qualityChecklist);
+      }
+      setAiSuccessMsg(`✨ Listing drafted with extracted specs & verified market pricing!`);
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to generate AI draft");
     } finally {
@@ -331,6 +355,86 @@ export const ListingWizardPage: React.FC = () => {
                   <span>{aiSuccessMsg}</span>
                 </div>
               )}
+
+              {/* Extracted Attributes (FR-20) */}
+              {extractedAttrs && (
+                <div className="p-3 bg-white rounded-xl border border-gray-200 space-y-2 text-xs">
+                  <div className="flex items-center justify-between font-bold text-[#171A2F]">
+                    <span className="flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#5B5FEF]" />
+                      Extracted Attributes (FR-20)
+                    </span>
+                    {extractedAttrs.brand && (
+                      <span className="px-2 py-0.5 bg-[#5B5FEF]/10 text-[#5B5FEF] rounded-full text-[10px] font-bold">
+                        Brand: {extractedAttrs.brand}
+                      </span>
+                    )}
+                  </div>
+
+                  {extractedAttrs.accessories_included && extractedAttrs.accessories_included.length > 0 && (
+                    <div>
+                      <span className="text-[10px] font-semibold text-[#697087] block mb-1">Accessories Detected:</span>
+                      <div className="flex flex-wrap gap-1">
+                        {extractedAttrs.accessories_included.map((acc: string, aIdx: number) => (
+                          <span key={aIdx} className="px-2 py-0.5 bg-[#F5F6FC] border border-gray-200 rounded text-[11px] text-[#171A2F]">
+                            ✓ {acc}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {extractedAttrs.specifications && Object.keys(extractedAttrs.specifications).length > 0 && (
+                    <div className="flex flex-wrap gap-2 text-[10px] text-[#697087] pt-1 border-t border-gray-100">
+                      {Object.entries(extractedAttrs.specifications).map(([k, v]) => (
+                        <span key={k} className="bg-gray-100 px-2 py-0.5 rounded">
+                          <strong>{k}:</strong> {String(v)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Listing Quality Score Meter (FR-21) */}
+              {qualityScore !== null && (
+                <div className="p-3.5 bg-white rounded-xl border border-gray-200 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[#22C7B8]" />
+                      <span className="text-xs font-bold text-[#171A2F]">Listing Quality Meter (FR-21)</span>
+                    </div>
+                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                      qualityScore >= 80 ? 'bg-[#22C7B8]/20 text-[#22C7B8]' :
+                      qualityScore >= 60 ? 'bg-[#F3B95F]/20 text-[#b47a16]' : 'bg-red-100 text-red-600'
+                    }`}>
+                      {qualityScore}/100 • {qualityGrade || 'GOOD'}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full transition-all duration-500 ${
+                        qualityScore >= 80 ? 'bg-[#22C7B8]' : qualityScore >= 60 ? 'bg-[#F3B95F]' : 'bg-[#E66B70]'
+                      }`} 
+                      style={{ width: `${qualityScore}%` }}
+                    />
+                  </div>
+
+                  {qualityChecklist.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                      {qualityChecklist.map((item, idx) => (
+                        <div key={idx} className="flex items-start gap-1.5 text-[11px]">
+                          <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${item.passed ? 'text-[#22C7B8]' : 'text-gray-300'}`} />
+                          <span className={item.passed ? 'text-[#171A2F]' : 'text-[#697087]'}>
+                            {item.item}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
@@ -460,6 +564,49 @@ export const ListingWizardPage: React.FC = () => {
         {step === 3 && (
           <div className="space-y-5">
             <h2 className="text-lg font-bold text-rentora-midnight">Step 3: Pricing & Rental Terms</h2>
+
+            {/* AI Competitive Pricing Widget (FR-19) */}
+            {pricingGuidance && (
+              <div className="p-4 bg-gradient-to-br from-[#5B5FEF]/5 via-[#22C7B8]/5 to-transparent rounded-2xl border border-[#5B5FEF]/20 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#5B5FEF]" />
+                    <h4 className="text-xs font-bold text-[#171A2F]">AI Competitive Pricing Intelligence (FR-19)</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDailyPrice(pricingGuidance.recommended.toString());
+                      setDeposit(pricingGuidance.deposit.toString());
+                    }}
+                    className="text-[11px] font-semibold text-[#5B5FEF] hover:underline"
+                  >
+                    Apply Recommended (₹{pricingGuidance.recommended}/day)
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-100 shadow-2xs">
+                    <span className="text-[10px] text-[#697087] block">Market Low</span>
+                    <span className="text-xs font-bold text-[#171A2F]">₹{pricingGuidance.low}</span>
+                  </div>
+                  <div className="p-2.5 bg-[#5B5FEF]/10 rounded-xl border border-[#5B5FEF]/30 shadow-2xs">
+                    <span className="text-[10px] text-[#5B5FEF] font-bold block">Recommended</span>
+                    <span className="text-xs font-extrabold text-[#5B5FEF]">₹{pricingGuidance.recommended}</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-gray-100 shadow-2xs">
+                    <span className="text-[10px] text-[#697087] block">Market High</span>
+                    <span className="text-xs font-bold text-[#171A2F]">₹{pricingGuidance.high}</span>
+                  </div>
+                </div>
+
+                {pricingGuidance.rationale && (
+                  <p className="text-[11px] text-[#697087] italic">
+                    💡 {pricingGuidance.rationale}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>

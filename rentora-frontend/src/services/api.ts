@@ -521,6 +521,28 @@ class ApiService {
     });
   }
 
+  // Listing Intelligence & Pricing (Slice 5, FR-18, FR-19, FR-21, FR-23)
+  async suggestPricing(data: { categorySlug?: string; condition?: string; replacementValue?: number; city?: string }): Promise<any> {
+    return this.request<any>('/ai/pricing/suggest', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async calculateQualityScore(data: { title: string; description: string; dailyPrice: number; deposit: number; rentalTerms?: string; imagesCount?: number }): Promise<any> {
+    return this.request<any>('/ai/listing/quality-score', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async checkPolicyConflict(data: { title: string; content: string }): Promise<any> {
+    return this.request<any>('/ai/admin/policy/conflict-check', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getAiRecommendations(category?: string, city?: string): Promise<AiRecommendationResponse> {
     const params = new URLSearchParams();
     if (category) params.append('category', category);

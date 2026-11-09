@@ -126,6 +126,24 @@ public class AiController {
         return ResponseEntity.ok(response);
     }
 
+    // 4b. Competitive Pricing Suggestion (Slice 5, FR-19)
+    @PostMapping("/pricing/suggest")
+    public ResponseEntity<Map<String, Object>> suggestPricing(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(aiServiceClient.suggestPricing(body));
+    }
+
+    // 4c. Listing Quality Evaluation (Slice 5, FR-21)
+    @PostMapping("/listing/quality-score")
+    public ResponseEntity<Map<String, Object>> calculateQualityScore(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(aiServiceClient.calculateQualityScore(body));
+    }
+
+    // 4d. Knowledge Studio Policy Conflict Detection (Slice 5, FR-23, FR-24)
+    @PostMapping("/admin/policy/conflict-check")
+    public ResponseEntity<Map<String, Object>> checkPolicyConflict(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(aiServiceClient.checkPolicyConflict(body));
+    }
+
     // 5. Proposals Management (Slice 4, Human-in-the-Loop)
     @PostMapping("/proposals")
     public ResponseEntity<Map<String, Object>> saveProposal(

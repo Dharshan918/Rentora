@@ -6,6 +6,28 @@ export interface AiListingDraftRequest {
   images?: string[];
 }
 
+export interface PriceGuidance {
+  low: number;
+  recommended: number;
+  high: number;
+  deposit: number;
+  rationale?: string;
+}
+
+export interface QualityChecklistItem {
+  item: string;
+  passed: boolean;
+  tip: string;
+}
+
+export interface ExtractedAttributes {
+  brand?: string;
+  condition: string;
+  accessories_included: string[];
+  specifications: Record<string, string>;
+  inclusions_count: number;
+}
+
 export interface AiListingDraftResponse {
   title: string;
   description: string;
@@ -16,6 +38,11 @@ export interface AiListingDraftResponse {
   suggestedRentalTerms: string;
   aiConfidence: number;
   provider: string;
+  extractedAttributes?: ExtractedAttributes;
+  priceGuidance?: PriceGuidance;
+  qualityScore?: number;
+  qualityGrade?: string;
+  qualityChecklist?: QualityChecklistItem[];
 }
 
 export interface ProposalPayload {

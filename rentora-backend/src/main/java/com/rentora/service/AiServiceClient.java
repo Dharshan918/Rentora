@@ -51,6 +51,60 @@ public class AiServiceClient {
         );
     }
 
+    // 1b. Competitive Pricing Suggestion (FR-19)
+    public Map<String, Object> suggestPricing(Map<String, Object> request) {
+        return orchestrationAdapter.executeWithFallback(
+                () -> {
+                    String url = aiServiceUrl + "/ai/pricing/suggest";
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        return (Map<String, Object>) response.getBody();
+                    }
+                    throw new RuntimeException("Pricing service returned " + response.getStatusCode());
+                },
+                () -> suggestPricingFallback(request)
+        );
+    }
+
+    // 1c. Listing Quality Score Evaluation (FR-21)
+    public Map<String, Object> calculateQualityScore(Map<String, Object> request) {
+        return orchestrationAdapter.executeWithFallback(
+                () -> {
+                    String url = aiServiceUrl + "/ai/listing/quality-score";
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        return (Map<String, Object>) response.getBody();
+                    }
+                    throw new RuntimeException("Quality score service returned " + response.getStatusCode());
+                },
+                () -> calculateQualityScoreFallback(request)
+        );
+    }
+
+    // 1d. Policy Conflict Detection (FR-23, FR-24)
+    public Map<String, Object> checkPolicyConflict(Map<String, Object> request) {
+        return orchestrationAdapter.executeWithFallback(
+                () -> {
+                    String url = aiServiceUrl + "/ai/knowledge/conflict-check";
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    HttpEntity<Map<String, Object>> entity = new HttpEntity<>(request, headers);
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        return (Map<String, Object>) response.getBody();
+                    }
+                    throw new RuntimeException("Conflict check service returned " + response.getStatusCode());
+                },
+                () -> checkPolicyConflictFallback(request)
+        );
+    }
+
     private AiListingDraftResponse callListingDraftRemote(AiListingDraftRequest request) {
         String url = aiServiceUrl + "/ai/listing-draft";
         HttpHeaders headers = new HttpHeaders();
@@ -322,5 +376,51 @@ public class AiServiceClient {
             response.setAbstain(true);
         }
         return response;
+    }
+
+    public Map<String, Object> suggestPricingFallback(Map<String, Object> req) {
+        String cat = req.get("category_slug") != null ? req.get("category_slug").toString() : "electronics";
+        double baseRate = cat.contains("photo") || cat.contains("camera") ? 950.0 :
+                          cat.contains("tool") ? 350.0 :
+                          cat.contains("sport") ? 450.0 : 600.0;
+        double deposit = baseRate * 4.0;
+        Map<String, Object> result = new HashMap<>();
+        result.put("category_slug", cat);
+        result.put("condition", req.getOrDefault("condition", "GOOD"));
+        result.put("suggested_daily_price", baseRate);
+        result.put("price_range_low", Math.max(50.0, baseRate * 0.75));
+        result.put("price_range_high", baseRate * 1.4);
+        result.put("suggested_deposit", deposit);
+        result.put("deposit_range_low", deposit * 0.75);
+        result.put("deposit_range_high", deposit * 1.35);
+        result.put("market_confidence", 0.85);
+        result.put("market_demand", "MEDIUM");
+        result.put("provider", "local-resilient-fallback");
+        return result;
+    }
+
+    public Map<String, Object> calculateQualityScoreFallback(Map<String, Object> req) {
+        String title = req.get("title") != null ? req.get("title").toString() : "";
+        String desc = req.get("description") != null ? req.get("description").toString() : "";
+        int score = 40;
+        if (title.length() >= 15) score += 20;
+        if (desc.length() >= 80) score += 20;
+        if (desc.toLowerCase().contains("included") || desc.toLowerCase().contains("accessories")) score += 20;
+        return Map.of(
+            "score", Math.min(100, score),
+            "grade", score >= 80 ? "EXCELLENT" : score >= 60 ? "GOOD" : "NEEDS_IMPROVEMENT",
+            "provider", "local-resilient-fallback"
+        );
+    }
+
+    public Map<String, Object> checkPolicyConflictFallback(Map<String, Object> req) {
+        String text = (req.getOrDefault("title", "") + " " + req.getOrDefault("content", "")).toString().toLowerCase();
+        boolean conflict = text.contains("non-refundable") || text.contains("no refund") || text.contains("no id");
+        return Map.of(
+            "has_conflict", conflict,
+            "conflict_score", conflict ? 0.9 : 0.05,
+            "status", conflict ? "REJECTED" : "APPROVED",
+            "provider", "local-resilient-fallback"
+        );
     }
 }

@@ -7,6 +7,8 @@ from app.api.health import router as health_router
 from app.api.v1.chat import router as chat_v2_router
 from app.api.v1.rag import router as rag_v2_router
 from app.api.v1.agent import router as agent_v2_router
+from app.api.v1.listing import router as listing_v2_router
+from app.api.v1.knowledge import router as knowledge_v2_router
 
 # Import existing routers for backward compatibility
 from routers.listing_draft import router as listing_draft_router
@@ -48,6 +50,10 @@ app.include_router(rag_v2_router)
 app.include_router(rag_v2_router, prefix="/api/v1")
 app.include_router(agent_v2_router)
 app.include_router(agent_v2_router, prefix="/api/v1")
+app.include_router(listing_v2_router)
+app.include_router(listing_v2_router, prefix="/api/v1")
+app.include_router(knowledge_v2_router)
+app.include_router(knowledge_v2_router, prefix="/api/v1")
 
 # Feature routers
 app.include_router(listing_draft_router)
