@@ -543,6 +543,21 @@ class ApiService {
     });
   }
 
+  // Multimodal Vision Search & Inspection (Slice 6, FR-15, FR-25, FR-26)
+  async searchByVision(data: { imageUrl?: string; filename?: string; city?: string }): Promise<any> {
+    return this.request<any>('/ai/vision/search', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async inspectCondition(data: { preImageUrl?: string; postImageUrl?: string; damageDescriptionHint?: string; categorySlug?: string }): Promise<any> {
+    return this.request<any>('/ai/vision/inspect-condition', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
   async getAiRecommendations(category?: string, city?: string): Promise<AiRecommendationResponse> {
     const params = new URLSearchParams();
     if (category) params.append('category', category);

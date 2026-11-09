@@ -144,6 +144,18 @@ public class AiController {
         return ResponseEntity.ok(aiServiceClient.checkPolicyConflict(body));
     }
 
+    // 4e. Multimodal Vision Search (Slice 6, FR-15, FR-25)
+    @PostMapping("/vision/search")
+    public ResponseEntity<Map<String, Object>> searchByVision(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(aiServiceClient.searchByVision(body));
+    }
+
+    // 4f. Computer Vision Handover Condition Inspection (Slice 6, FR-26, TC-07)
+    @PostMapping("/vision/inspect-condition")
+    public ResponseEntity<Map<String, Object>> inspectCondition(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(aiServiceClient.inspectCondition(body));
+    }
+
     // 5. Proposals Management (Slice 4, Human-in-the-Loop)
     @PostMapping("/proposals")
     public ResponseEntity<Map<String, Object>> saveProposal(

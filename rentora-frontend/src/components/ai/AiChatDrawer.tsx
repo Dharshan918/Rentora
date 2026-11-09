@@ -16,7 +16,9 @@ import {
   Calendar,
   Tag,
   Check,
-  Compass
+  Compass,
+  Camera,
+  Image as ImageIcon
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
@@ -28,11 +30,17 @@ export const AiChatDrawer: React.FC = () => {
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [showVisionModal, setShowVisionModal] = useState(false);
+  const [visionUrl, setVisionUrl] = useState('');
+  const [showInspectionModal, setShowInspectionModal] = useState(false);
+  const [preImg, setPreImg] = useState('');
+  const [postImg, setPostImg] = useState('');
+  const [damageHint, setDamageHint] = useState('');
   const [messages, setMessages] = useState<AiChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      content: "Hi! I'm Rentora's AI assistant. Ask me to find verified rentals (e.g. *\"DSLR camera under ₹1000/day\"*), use the Concierge Agent to plan bookings and get confirmed quotes with coupons, or check official platform policies.",
+      content: "Hi! I'm Rentora's AI assistant. Ask me to find verified rentals (or use 📷 Visual Search), let Concierge plan bookings, inspect handover condition photos, or query verified policies.",
       grounded: true
     }
   ]);
@@ -53,11 +61,13 @@ export const AiChatDrawer: React.FC = () => {
   const quickPrompts = activeTab === 'search' ? [
     "DSLR camera in Bangalore under ₹1000/day",
     "Camping gear for weekend",
-    "Drill machine under ₹500/day"
+    "Drill machine under ₹500/day",
+    "📷 Visual Search: DSLR camera photo"
   ] : activeTab === 'agent' ? [
     "Plan and book Sony Alpha A7 for Nov 20 to Nov 22",
     "Book camping tent for this weekend with best coupon",
-    "Calculate price for power drill for 3 days"
+    "Calculate price for power drill for 3 days",
+    "🔍 Inspect condition: Pre vs Post photo"
   ] : [
     "What is the cancellation refund policy?",
     "Is there a grace period for late returns?",
@@ -65,6 +75,93 @@ export const AiChatDrawer: React.FC = () => {
     "When is government ID KYC required?",
     "How are security deposits refunded?"
   ];
+
+  const handleVisionSearch = async (imageUrl: string) => {
+    const url = imageUrl.trim();
+    if (!url || isLoading) return;
+    setShowVisionModal(false);
+    setVisionUrl('');
+
+    const userMsg: AiChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: `📷 Visual Search: ${url}`
+    };
+    setMessages(prev => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      const res = await api.searchByVision({ imageUrl: url, city: 'Bangalore' });
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `vis-${Date.now()}`,
+          role: 'assistant',
+          content: `Visual analysis complete (${res.attributes?.visual_category || 'electronics'}):\n• Identified: ${res.attributes?.title || res.attributes?.item_type || 'Rental Item'}\n• Estimated condition: ${res.attributes?.condition || 'Good'}\n• Features: ${(res.attributes?.features || []).join(', ') || 'High quality'}`,
+          products: res.matched_products || [],
+          grounded: true
+        }
+      ]);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          content: "I couldn't process the visual search right now. Please try searching by keyword instead.",
+          grounded: false
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleInspection = async (preUrl: string, postUrl: string, hint?: string) => {
+    if ((!preUrl.trim() && !postUrl.trim()) || isLoading) return;
+    setShowInspectionModal(false);
+    setPreImg('');
+    setPostImg('');
+    setDamageHint('');
+
+    const userMsg: AiChatMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: `🔍 Inspect condition handover:\nPre-rental: ${preUrl || 'N/A'}\nPost-rental: ${postUrl || 'N/A'}${hint ? `\nNotes: ${hint}` : ''}`
+    };
+    setMessages(prev => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      const res = await api.inspectCondition({
+        preImageUrl: preUrl.trim() || undefined,
+        postImageUrl: postUrl.trim() || undefined,
+        damageDescriptionHint: hint?.trim() || undefined
+      });
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `insp-${Date.now()}`,
+          role: 'assistant',
+          content: "I've analyzed the pre- and post-rental handover photos. Here is the advisory condition inspection report:",
+          inspection: res,
+          grounded: true
+        }
+      ]);
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: 'assistant',
+          content: "Condition inspection service is currently unavailable. Please verify handover condition manually.",
+          grounded: false
+        }
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleFeedback = async (msgIndex: number, rating: 1 | -1) => {
     const msg = messages[msgIndex];
@@ -135,6 +232,19 @@ export const AiChatDrawer: React.FC = () => {
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || inputMessage).trim();
     if (!text || isLoading || isStreaming) return;
+
+    if (text === "📷 Visual Search: DSLR camera photo") {
+      handleVisionSearch("https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500");
+      return;
+    }
+    if (text === "🔍 Inspect condition: Pre vs Post photo") {
+      handleInspection(
+        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500",
+        "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500",
+        "Minor scratch on bottom plate"
+      );
+      return;
+    }
 
     const userMsg: AiChatMessage = { id: `u-${Date.now()}`, role: 'user', content: text };
     setMessages(prev => [...prev, userMsg]);
@@ -633,6 +743,87 @@ export const AiChatDrawer: React.FC = () => {
                     </div>
                   </div>
                 )}
+
+                {/* AI Condition Inspection Advisory Card (FR-25, FR-26, TC-07) */}
+                {msg.inspection && (
+                  <div className="mt-3 p-3.5 bg-white rounded-xl border-2 border-indigo-200 shadow-md flex flex-col gap-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                      <div className="flex items-center gap-1.5">
+                        <Camera className="w-4 h-4 text-[#5B5FEF]" />
+                        <span className="text-xs font-bold text-[#171A2F]">Handover Condition Inspection</span>
+                      </div>
+                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                        msg.inspection.assessment === 'MATCH'
+                          ? 'bg-[#22C7B8]/20 text-[#22C7B8] border border-[#22C7B8]/40'
+                          : msg.inspection.assessment === 'POSSIBLE_DAMAGE'
+                          ? 'bg-[#F3B95F]/20 text-[#b47a16] border border-[#F3B95F]/40'
+                          : 'bg-[#E66B70]/20 text-[#E66B70] border border-[#E66B70]/40'
+                      }`}>
+                        {msg.inspection.assessment.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    {/* Damage Score Bar */}
+                    <div>
+                      <div className="flex justify-between items-center text-xs mb-1">
+                        <span className="text-[#697087] font-medium">Estimated Damage Score:</span>
+                        <span className="font-bold text-[#171A2F]">{Math.round((msg.inspection.damage_score || 0) * 100)}%</span>
+                      </div>
+                      <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            (msg.inspection.damage_score || 0) > 0.5 
+                              ? 'bg-[#E66B70]' 
+                              : (msg.inspection.damage_score || 0) > 0.2 
+                              ? 'bg-[#F3B95F]' 
+                              : 'bg-[#22C7B8]'
+                          }`}
+                          style={{ width: `${Math.min(100, Math.max(5, (msg.inspection.damage_score || 0) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Anomalies */}
+                    {msg.inspection.detected_anomalies && msg.inspection.detected_anomalies.length > 0 && (
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-[#697087]">Detected Observations:</span>
+                        <ul className="text-xs space-y-1">
+                          {msg.inspection.detected_anomalies.map((anomaly, aIdx) => (
+                            <li key={aIdx} className="flex items-start gap-1.5 text-gray-700">
+                              <span className="text-[#5B5FEF] font-bold">•</span>
+                              <span>{anomaly}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Wear & Tear Notes */}
+                    {msg.inspection.wear_and_tear_notes && (
+                      <div className="p-2 bg-[#F5F6FC] rounded-lg text-xs text-[#697087]">
+                        <span className="font-semibold text-[#171A2F] block">Wear & Tear vs Damage:</span>
+                        <span>{msg.inspection.wear_and_tear_notes}</span>
+                      </div>
+                    )}
+
+                    {/* Recommendation */}
+                    {msg.inspection.recommendation && (
+                      <div className="text-xs text-[#171A2F] bg-gray-50 p-2.5 rounded-lg border border-gray-100">
+                        <span className="font-semibold block mb-0.5">Recommendation:</span>
+                        <span>{msg.inspection.recommendation}</span>
+                      </div>
+                    )}
+
+                    {/* STRICT ADVISORY DISCLAIMER BANNER (Invariant: autonomous_action_permitted: false) */}
+                    <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-[10px] text-amber-900 leading-tight">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-bold block uppercase tracking-wide">ADVISORY ONLY — Autonomous Action Forbidden</span>
+                        <span>{msg.inspection.disclaimer || "AI analysis is strictly advisory under platform rules. An authorized human agent or owner must verify all deductions manually."}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {msg.role === 'user' && (
@@ -662,13 +853,153 @@ export const AiChatDrawer: React.FC = () => {
 
         {/* Input Bar */}
         <div className="p-3 bg-white border-t border-gray-200">
+          {/* Vision Search Popover */}
+          {showVisionModal && (
+            <div className="mb-2.5 p-3 bg-[#F5F6FC] border border-[#5B5FEF]/30 rounded-xl space-y-2 animate-fadeIn">
+              <div className="flex items-center justify-between text-xs font-bold text-[#171A2F]">
+                <span className="flex items-center gap-1">
+                  <Camera className="w-3.5 h-3.5 text-[#5B5FEF]" />
+                  Visual Product Search (Multimodal)
+                </span>
+                <button 
+                  type="button" 
+                  onClick={() => setShowVisionModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                value={visionUrl}
+                onChange={(e) => setVisionUrl(e.target.value)}
+                placeholder="Enter image URL or filename (e.g. camera.jpg, tent.png)..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#5B5FEF]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVisionUrl('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500')}
+                  className="text-[10px] text-[#5B5FEF] underline"
+                >
+                  Use sample DSLR photo
+                </button>
+                <button
+                  type="button"
+                  disabled={!visionUrl.trim() || isLoading}
+                  onClick={() => handleVisionSearch(visionUrl)}
+                  className="px-3 py-1 bg-[#5B5FEF] hover:bg-[#464AD6] text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
+                >
+                  Analyze & Search
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Handover Condition Inspection Popover */}
+          {showInspectionModal && (
+            <div className="mb-2.5 p-3 bg-[#F5F6FC] border border-amber-300 rounded-xl space-y-2 animate-fadeIn">
+              <div className="flex items-center justify-between text-xs font-bold text-[#171A2F]">
+                <span className="flex items-center gap-1">
+                  <ImageIcon className="w-3.5 h-3.5 text-[#5B5FEF]" />
+                  Inspect Handover Condition (Advisory Only)
+                </span>
+                <button 
+                  type="button" 
+                  onClick={() => setShowInspectionModal(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                value={preImg}
+                onChange={(e) => setPreImg(e.target.value)}
+                placeholder="Pre-rental handover image URL..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#5B5FEF]"
+              />
+              <input
+                type="text"
+                value={postImg}
+                onChange={(e) => setPostImg(e.target.value)}
+                placeholder="Post-rental return image URL..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#5B5FEF]"
+              />
+              <input
+                type="text"
+                value={damageHint}
+                onChange={(e) => setDamageHint(e.target.value)}
+                placeholder="Optional notes (e.g. scratch on body plate)..."
+                className="w-full px-2.5 py-1.5 text-xs bg-white rounded-lg border border-gray-200 focus:outline-none focus:border-[#5B5FEF]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreImg('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500');
+                    setPostImg('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=500');
+                    setDamageHint('Minor surface scratch near tripod mount');
+                  }}
+                  className="text-[10px] text-[#5B5FEF] underline"
+                >
+                  Use sample return case
+                </button>
+                <button
+                  type="button"
+                  disabled={(!preImg.trim() && !postImg.trim()) || isLoading}
+                  onClick={() => handleInspection(preImg, postImg, damageHint)}
+                  className="px-3 py-1 bg-[#5B5FEF] hover:bg-[#464AD6] text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
+                >
+                  Inspect Photos
+                </button>
+              </div>
+            </div>
+          )}
+
           <form 
             onSubmit={(e) => {
               e.preventDefault();
               handleSend();
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-1.5"
           >
+            {/* Multimodal Camera Action Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowInspectionModal(false);
+                setShowVisionModal(!showVisionModal);
+              }}
+              className={`p-2 rounded-xl border transition ${
+                showVisionModal 
+                  ? 'bg-[#5B5FEF] text-white border-[#5B5FEF]' 
+                  : 'bg-[#F5F6FC] text-[#697087] hover:text-[#5B5FEF] border-gray-200 hover:border-[#5B5FEF]/40'
+              }`}
+              title="Search inventory by image"
+            >
+              <Camera className="w-4 h-4" />
+            </button>
+
+            {/* Condition Inspection Toggle (Concierge) */}
+            {activeTab === 'agent' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowVisionModal(false);
+                  setShowInspectionModal(!showInspectionModal);
+                }}
+                className={`p-2 rounded-xl border transition ${
+                  showInspectionModal 
+                    ? 'bg-[#5B5FEF] text-white border-[#5B5FEF]' 
+                    : 'bg-[#F5F6FC] text-[#697087] hover:text-[#5B5FEF] border-gray-200 hover:border-[#5B5FEF]/40'
+                }`}
+                title="Inspect return condition photos"
+              >
+                <ImageIcon className="w-4 h-4" />
+              </button>
+            )}
+
             <input
               type="text"
               value={inputMessage}

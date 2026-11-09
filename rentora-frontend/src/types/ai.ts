@@ -69,6 +69,18 @@ export interface AiProposal {
   created_at?: string;
 }
 
+export interface ConditionInspectionReport {
+  assessment: 'MATCH' | 'POSSIBLE_DAMAGE' | 'DAMAGE_DETECTED';
+  damage_score: number;
+  confidence: number;
+  category_slug?: string;
+  detected_anomalies?: string[];
+  wear_and_tear_notes?: string;
+  recommendation: string;
+  autonomous_action_permitted: boolean;
+  disclaimer: string;
+}
+
 export interface AiChatMessage {
   id?: string;
   role: 'user' | 'assistant';
@@ -76,6 +88,7 @@ export interface AiChatMessage {
   products?: ProductSummary[];
   citations?: string[];
   proposal?: AiProposal;
+  inspection?: ConditionInspectionReport;
   abstain?: boolean;
   grounded?: boolean;
   feedback?: 'up' | 'down';
