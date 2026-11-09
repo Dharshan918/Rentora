@@ -11,6 +11,8 @@ from app.api.v1.listing import router as listing_v2_router
 from app.api.v1.knowledge import router as knowledge_v2_router
 from app.api.v1.vision import router as vision_v2_router
 from app.api.v1.safety import router as safety_v2_router
+from app.api.v1.eval import router as eval_v2_router
+from app.core.metrics import PrometheusMetricsMiddleware, get_prometheus_metrics
 
 # Import existing routers for backward compatibility
 from routers.listing_draft import router as listing_draft_router
@@ -43,6 +45,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(PrometheusMetricsMiddleware)
+
+@app.get("/metrics")
+def metrics():
+    return get_prometheus_metrics()
 
 # Core & Health routers
 app.include_router(health_router)
@@ -60,6 +67,8 @@ app.include_router(vision_v2_router)
 app.include_router(vision_v2_router, prefix="/api/v1")
 app.include_router(safety_v2_router)
 app.include_router(safety_v2_router, prefix="/api/v1")
+app.include_router(eval_v2_router)
+app.include_router(eval_v2_router, prefix="/api/v1")
 
 # Feature routers
 app.include_router(listing_draft_router)

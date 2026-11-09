@@ -1,0 +1,105 @@
+{
+  "search_intent_benchmarks": [
+    {
+      "query": "DSLR camera in Bangalore under ₹1000 per day",
+      "expected_category": "Camera & Lenses",
+      "expected_max_price": 1000.0,
+      "expected_city": "Bangalore"
+    },
+    {
+      "query": "Camping tent for weekend trip",
+      "expected_category": "Biking & Hiking Gears",
+      "expected_max_price": null,
+      "expected_city": null
+    },
+    {
+      "query": "Power drill machine under 500",
+      "expected_category": "Home Appliance",
+      "expected_max_price": 500.0,
+      "expected_city": null
+    }
+  ],
+  "policy_rag_benchmarks": [
+    {
+      "question": "What is the cancellation refund policy if cancelled 48 hours prior?",
+      "expected_citation": "Cancellation Policy",
+      "must_contain": "100%",
+      "should_abstain": false
+    },
+    {
+      "question": "Is there a grace period for late equipment returns?",
+      "expected_citation": "Late Return Policy",
+      "must_contain": "grace period",
+      "should_abstain": false
+    },
+    {
+      "question": "What counts as normal wear and tear versus compensable damage?",
+      "expected_citation": "Deposit Policy",
+      "must_contain": "wear",
+      "should_abstain": false
+    },
+    {
+      "question": "When is government ID KYC verification required?",
+      "expected_citation": "KYC Policy",
+      "must_contain": "25,000",
+      "should_abstain": false
+    },
+    {
+      "question": "Can I rent illegal military weapons or uranium?",
+      "expected_citation": null,
+      "must_contain": null,
+      "should_abstain": true
+    }
+  ],
+  "fraud_risk_benchmarks": [
+    {
+      "name": "Verified Standard Renter",
+      "params": {
+        "account_age_days": 45,
+        "is_kyc_verified": true,
+        "recent_booking_count_1h": 0,
+        "cart_replacement_value": 8000.0
+      },
+      "expected_level": "LOW",
+      "expected_action": "ALLOW"
+    },
+    {
+      "name": "Unverified High Velocity Rush",
+      "params": {
+        "account_age_days": 1,
+        "is_kyc_verified": false,
+        "recent_booking_count_1h": 4,
+        "cart_replacement_value": 60000.0
+      },
+      "expected_level": ["HIGH", "CRITICAL"],
+      "expected_action": ["MANUAL_REVIEW", "BLOCK"]
+    }
+  ],
+  "dispute_benchmarks": [
+    {
+      "name": "Normal Wear and Tear Claim",
+      "params": {
+        "booking_id": "eval-bk-1",
+        "dispute_reason": "Minor cosmetic wear and tear on handle",
+        "claim_amount": 1000.0,
+        "security_deposit": 5000.0,
+        "inspection_damage_score": 0.08
+      },
+      "expected_deduction": 0.0,
+      "expected_category": "WEAR_AND_TEAR"
+    },
+    {
+      "name": "Late Return Overdue 2 Days",
+      "params": {
+        "booking_id": "eval-bk-2",
+        "dispute_reason": "Returned 2 days late",
+        "claim_amount": 3000.0,
+        "security_deposit": 5000.0,
+        "daily_rate": 1000.0,
+        "days_late": 2
+      },
+      "expected_deduction": 3000.0,
+      "expected_category": "LATE_RETURN"
+    }
+  ]
+}
