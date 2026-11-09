@@ -49,3 +49,4 @@ rentora:
   ai:
     base-url: ${RENTORA_AI_BASE_URL:http://localhost:8000}
     timeout-ms: 3000
+    service-secret: ${RENTORA_AI_SERVICE_SECRET:rentora_internal_ai_secret_key_change_in_prod}

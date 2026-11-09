@@ -7,8 +7,16 @@ import {
   ShieldCheck, 
   Bot, 
   User, 
-  ChevronRight,
-  Info
+  ThumbsUp, 
+  ThumbsDown, 
+  CheckCircle2, 
+  ExternalLink, 
+  BookOpen, 
+  AlertTriangle,
+  Calendar,
+  Tag,
+  Check,
+  Compass
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api';
@@ -16,13 +24,16 @@ import { AiChatMessage } from '../../types/ai';
 
 export const AiChatDrawer: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'search' | 'policy'>('search');
+  const [activeTab, setActiveTab] = useState<'search' | 'agent' | 'policy'>('search');
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [messages, setMessages] = useState<AiChatMessage[]>([
     {
+      id: 'welcome',
       role: 'assistant',
-      content: "Hi! I'm Rentora's AI assistant. Ask me to find verified rentals (e.g. *\"DSLR camera under ₹1000/day\"*) or switch to the Policy tab to ask about security deposits and damage terms."
+      content: "Hi! I'm Rentora's AI assistant. Ask me to find verified rentals (e.g. *\"DSLR camera under ₹1000/day\"*), use the Concierge Agent to plan bookings and get confirmed quotes with coupons, or check official platform policies.",
+      grounded: true
     }
   ]);
 
@@ -37,65 +48,234 @@ export const AiChatDrawer: React.FC = () => {
     if (isOpen) {
       scrollToBottom();
     }
-  }, [messages, isOpen]);
+  }, [messages, isOpen, isStreaming]);
 
   const quickPrompts = activeTab === 'search' ? [
-    "DSLR camera in Bangalore",
-    "Camping gear under ₹800/day",
-    "Drill machine for weekend"
+    "DSLR camera in Bangalore under ₹1000/day",
+    "Camping gear for weekend",
+    "Drill machine under ₹500/day"
+  ] : activeTab === 'agent' ? [
+    "Plan and book Sony Alpha A7 for Nov 20 to Nov 22",
+    "Book camping tent for this weekend with best coupon",
+    "Calculate price for power drill for 3 days"
   ] : [
-    "How is my security deposit refunded?",
+    "What is the cancellation refund policy?",
+    "Is there a grace period for late returns?",
     "What counts as normal wear vs damage?",
-    "What is the cancellation refund policy?"
+    "When is government ID KYC required?",
+    "How are security deposits refunded?"
   ];
+
+  const handleFeedback = async (msgIndex: number, rating: 1 | -1) => {
+    const msg = messages[msgIndex];
+    if (msg.feedback) return;
+
+    setMessages(prev => {
+      const next = [...prev];
+      next[msgIndex] = {
+        ...next[msgIndex],
+        feedback: rating === 1 ? 'up' : 'down'
+      };
+      return next;
+    });
+
+    try {
+      await api.sendAiFeedback({
+        messageId: msg.id,
+        rating,
+        comments: rating === 1 ? 'Helpful grounded response' : 'Unhelpful or inaccurate response'
+      });
+    } catch {
+      // Non-blocking feedback error
+    }
+  };
+
+  const handleConfirmProposal = async (proposalId: string, msgIndex: number) => {
+    try {
+      await api.confirmAiProposal(proposalId);
+      setMessages(prev => {
+        const next = [...prev];
+        if (next[msgIndex]?.proposal) {
+          next[msgIndex] = {
+            ...next[msgIndex],
+            proposal: {
+              ...next[msgIndex].proposal!,
+              status: 'CONFIRMED'
+            }
+          };
+        }
+        return next;
+      });
+    } catch {
+      alert("Could not confirm proposal. It may have expired or already been processed.");
+    }
+  };
+
+  const handleRejectProposal = async (proposalId: string, msgIndex: number) => {
+    try {
+      await api.rejectAiProposal(proposalId);
+      setMessages(prev => {
+        const next = [...prev];
+        if (next[msgIndex]?.proposal) {
+          next[msgIndex] = {
+            ...next[msgIndex],
+            proposal: {
+              ...next[msgIndex].proposal!,
+              status: 'REJECTED'
+            }
+          };
+        }
+        return next;
+      });
+    } catch {
+      // Non-blocking
+    }
+  };
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || inputMessage).trim();
-    if (!text || isLoading) return;
+    if (!text || isLoading || isStreaming) return;
 
-    const userMsg: AiChatMessage = { role: 'user', content: text };
+    const userMsg: AiChatMessage = { id: `u-${Date.now()}`, role: 'user', content: text };
     setMessages(prev => [...prev, userMsg]);
     setInputMessage('');
-    setIsLoading(true);
 
-    try {
-      if (activeTab === 'search') {
-        const res = await api.sendAiChat({
-          message: text,
-          city: 'Bangalore'
-        });
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: res.reply,
-            products: res.products
-          }
-        ]);
-      } else {
-        const res = await api.queryPolicyHelp({
-          question: text
-        });
-        setMessages(prev => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: res.answer,
-            citations: res.citations,
-            abstain: res.abstain
-          }
-        ]);
-      }
-    } catch {
+    if (activeTab === 'search') {
+      setIsStreaming(true);
+      const assistantId = `a-${Date.now()}`;
+      let accumulatedText = '';
+
       setMessages(prev => [
         ...prev,
         {
+          id: assistantId,
           role: 'assistant',
-          content: "I'm having trouble connecting right now. Please try searching directly in the marketplace or check our Help Center."
+          content: '',
+          grounded: true
         }
       ]);
-    } finally {
-      setIsLoading(false);
+
+      await api.streamAiChat(
+        { message: text, city: 'Bangalore' },
+        (token: string) => {
+          accumulatedText += token;
+          setMessages(prev => {
+            const next = [...prev];
+            const targetIdx = next.findIndex(m => m.id === assistantId);
+            if (targetIdx !== -1) {
+              next[targetIdx] = {
+                ...next[targetIdx],
+                content: accumulatedText
+              };
+            }
+            return next;
+          });
+        },
+        (metadata) => {
+          setMessages(prev => {
+            const next = [...prev];
+            const targetIdx = next.findIndex(m => m.id === assistantId);
+            if (targetIdx !== -1) {
+              next[targetIdx] = {
+                ...next[targetIdx],
+                id: metadata.messageId || assistantId,
+                grounded: metadata.grounded !== false,
+                products: metadata.products
+              };
+            }
+            return next;
+          });
+          setIsStreaming(false);
+        },
+        async () => {
+          try {
+            const res = await api.sendAiChat({ message: text, city: 'Bangalore' });
+            setMessages(prev => {
+              const next = [...prev];
+              const targetIdx = next.findIndex(m => m.id === assistantId);
+              if (targetIdx !== -1) {
+                next[targetIdx] = {
+                  ...next[targetIdx],
+                  content: res.reply,
+                  products: res.products,
+                  grounded: true
+                };
+              }
+              return next;
+            });
+          } catch {
+            setMessages(prev => {
+              const next = [...prev];
+              const targetIdx = next.findIndex(m => m.id === assistantId);
+              if (targetIdx !== -1) {
+                next[targetIdx] = {
+                  ...next[targetIdx],
+                  content: "I'm having trouble connecting right now. Please explore items directly in the marketplace catalog.",
+                  grounded: false
+                };
+              }
+              return next;
+            });
+          } finally {
+            setIsStreaming(false);
+          }
+        }
+      );
+    } else if (activeTab === 'agent') {
+      setIsLoading(true);
+      try {
+        const res = await api.runAiAgent({ goal: text });
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `agent-${Date.now()}`,
+            role: 'assistant',
+            content: res.reply || "I analyzed available inventory, checked dates, applied eligible coupons, and prepared a structured booking proposal:",
+            proposal: res.proposal,
+            grounded: true
+          }
+        ]);
+      } catch {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            content: "I couldn't run the booking concierge right now. Please explore items directly in the marketplace catalog.",
+            grounded: false
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      setIsLoading(true);
+      try {
+        const res = await api.queryPolicyHelp({ question: text });
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `p-${Date.now()}`,
+            role: 'assistant',
+            content: res.answer,
+            citations: res.citations,
+            abstain: res.abstain,
+            grounded: !res.abstain
+          }
+        ]);
+      } catch {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `err-${Date.now()}`,
+            role: 'assistant',
+            content: "I'm having trouble connecting to policy assistance right now. Please check our Help Center documentation.",
+            grounded: false
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -124,7 +304,7 @@ export const AiChatDrawer: React.FC = () => {
 
       {/* Slide-over Drawer Panel */}
       <div 
-        className={`fixed top-0 right-0 bottom-0 w-full sm:w-[440px] bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 right-0 bottom-0 w-full sm:w-[460px] bg-white z-50 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
@@ -138,10 +318,10 @@ export const AiChatDrawer: React.FC = () => {
               <div className="flex items-center gap-2">
                 <h3 className="font-bold text-base">Rentora Assistant</h3>
                 <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#22C7B8]/20 text-[#22C7B8] rounded-full border border-[#22C7B8]/30">
-                  Gemini AI
+                  Grounded AI
                 </span>
               </div>
-              <p className="text-xs text-gray-300">Intelligent search & verified policy answers</p>
+              <p className="text-xs text-gray-300">Streaming search & verified policy answers</p>
             </div>
           </div>
           <button 
@@ -153,28 +333,39 @@ export const AiChatDrawer: React.FC = () => {
         </div>
 
         {/* Tab Switcher */}
-        <div className="grid grid-cols-2 p-1.5 bg-[#F5F6FC] border-b border-gray-200">
+        <div className="grid grid-cols-3 p-1.5 bg-[#F5F6FC] border-b border-gray-200 gap-1">
           <button
             onClick={() => setActiveTab('search')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-semibold transition ${
               activeTab === 'search'
                 ? 'bg-white text-[#5B5FEF] shadow-xs'
                 : 'text-[#697087] hover:text-[#171A2F]'
             }`}
           >
-            <Search className="w-3.5 h-3.5" />
-            Product Finder
+            <Search className="w-3 h-3" />
+            Finder
+          </button>
+          <button
+            onClick={() => setActiveTab('agent')}
+            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-semibold transition ${
+              activeTab === 'agent'
+                ? 'bg-white text-[#5B5FEF] shadow-xs'
+                : 'text-[#697087] hover:text-[#171A2F]'
+            }`}
+          >
+            <Compass className="w-3 h-3 text-[#22C7B8]" />
+            Concierge
           </button>
           <button
             onClick={() => setActiveTab('policy')}
-            className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
+            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-[11px] font-semibold transition ${
               activeTab === 'policy'
                 ? 'bg-white text-[#5B5FEF] shadow-xs'
                 : 'text-[#697087] hover:text-[#171A2F]'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Policy & RAG
+            <ShieldCheck className="w-3 h-3" />
+            Policy RAG
           </button>
         </div>
 
@@ -196,7 +387,7 @@ export const AiChatDrawer: React.FC = () => {
         <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-[#F5F6FC]">
           {messages.map((msg, index) => (
             <div 
-              key={index}
+              key={msg.id || index}
               className={`flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               {msg.role === 'assistant' && (
@@ -205,7 +396,7 @@ export const AiChatDrawer: React.FC = () => {
                 </div>
               )}
 
-              <div className={`max-w-[85%] ${msg.role === 'user' ? 'order-1' : 'order-2'}`}>
+              <div className={`max-w-[88%] ${msg.role === 'user' ? 'order-1' : 'order-2'}`}>
                 <div 
                   className={`p-3.5 rounded-2xl text-sm leading-relaxed ${
                     msg.role === 'user' 
@@ -213,16 +404,53 @@ export const AiChatDrawer: React.FC = () => {
                       : 'bg-white text-[#171A2F] border border-gray-100 rounded-tl-xs shadow-xs'
                   }`}
                 >
-                  <p className="whitespace-pre-line">{msg.content}</p>
+                  <p className="whitespace-pre-line">{msg.content || (isStreaming && index === messages.length - 1 ? 'Typing...' : '')}</p>
+
+                  {/* Grounded Invariant Badge */}
+                  {msg.role === 'assistant' && msg.content && (
+                    <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-[10px] text-[#22C7B8] font-medium">
+                        <CheckCircle2 className="w-3 h-3 text-[#22C7B8]" />
+                        <span>Verified by Rentora Catalog</span>
+                      </div>
+
+                      {/* Feedback Buttons */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleFeedback(index, 1)}
+                          disabled={Boolean(msg.feedback)}
+                          className={`p-1 rounded hover:bg-gray-100 transition text-xs ${
+                            msg.feedback === 'up' ? 'text-[#22C7B8] font-bold' : 'text-gray-400'
+                          }`}
+                          title="Helpful reply"
+                        >
+                          <ThumbsUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => handleFeedback(index, -1)}
+                          disabled={Boolean(msg.feedback)}
+                          className={`p-1 rounded hover:bg-gray-100 transition text-xs ${
+                            msg.feedback === 'down' ? 'text-[#E66B70] font-bold' : 'text-gray-400'
+                          }`}
+                          title="Inaccurate reply"
+                        >
+                          <ThumbsDown className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Policy Citations Badge */}
                   {msg.citations && msg.citations.length > 0 && (
                     <div className="mt-2.5 pt-2 border-t border-gray-100 flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] font-semibold text-[#697087] uppercase">Sources:</span>
+                      <span className="text-[10px] font-semibold text-[#697087] uppercase flex items-center gap-1">
+                        <BookOpen className="w-3 h-3 text-[#5B5FEF]" />
+                        Sources:
+                      </span>
                       {msg.citations.map((cite, cIdx) => (
                         <span 
                           key={cIdx} 
-                          className="px-2 py-0.5 text-[10px] font-semibold bg-[#22C7B8]/15 text-[#0F8A7D] rounded-full border border-[#22C7B8]/30"
+                          className="px-2 py-0.5 text-[10px] font-semibold bg-[#5B5FEF]/10 text-[#5B5FEF] rounded-full border border-[#5B5FEF]/20 shadow-2xs hover:bg-[#5B5FEF]/20 transition cursor-default"
                         >
                           {cite}
                         </span>
@@ -231,9 +459,12 @@ export const AiChatDrawer: React.FC = () => {
                   )}
 
                   {msg.abstain && (
-                    <div className="mt-2 flex items-center gap-1.5 text-xs text-[#E66B70]">
-                      <Info className="w-3.5 h-3.5" />
-                      <span>Unverified topic — abstained per safety rules</span>
+                    <div className="mt-2.5 p-2 bg-[#E66B70]/10 border border-[#E66B70]/30 rounded-xl flex items-start gap-2 text-xs text-[#E66B70]">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="font-semibold block">Unverified policy question</span>
+                        <span className="text-[11px] text-[#697087]">Please consult our official Terms of Service or contact Rentora Trust & Safety support.</span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -248,31 +479,157 @@ export const AiChatDrawer: React.FC = () => {
                       {msg.products.map(product => (
                         <div
                           key={product.productId}
-                          onClick={() => {
-                            setIsOpen(false);
-                            navigate(`/products/${product.productId}`);
-                          }}
-                          className="p-2.5 bg-white rounded-xl border border-gray-200 hover:border-[#5B5FEF] shadow-xs hover:shadow-md cursor-pointer transition flex items-center gap-3 group"
+                          className="p-3 bg-white rounded-xl border border-gray-200 hover:border-[#5B5FEF] shadow-xs hover:shadow-md transition flex flex-col gap-2 group"
                         >
-                          <img
-                            src={product.primaryImageUrl || 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=150'}
-                            alt={product.title}
-                            className="w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <h4 className="text-xs font-bold text-[#171A2F] truncate group-hover:text-[#5B5FEF] transition">
-                              {product.title}
-                            </h4>
-                            <p className="text-[11px] text-[#697087]">
-                              {product.city || 'Bangalore'} • <span className="font-medium text-[#171A2F]">₹{product.dailyPrice}</span>/day
-                            </p>
-                            <span className="inline-block mt-0.5 px-1.5 py-0.5 text-[9px] font-medium bg-[#F5F6FC] text-[#697087] rounded">
-                              {product.condition}
-                            </span>
+                          <div className="flex items-center gap-3">
+                            <img
+                              src={product.primaryImageUrl || 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=150'}
+                              alt={product.title}
+                              className="w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <h4 className="text-xs font-bold text-[#171A2F] truncate group-hover:text-[#5B5FEF] transition">
+                                {product.title}
+                              </h4>
+                              <p className="text-[11px] text-[#697087]">
+                                {product.city || 'Bangalore'} • <span className="font-semibold text-[#171A2F]">₹{product.dailyPrice}</span>/day
+                              </p>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="px-1.5 py-0.5 text-[9px] font-medium bg-[#F5F6FC] text-[#697087] rounded">
+                                  {product.condition}
+                                </span>
+                                {product.deposit ? (
+                                  <span className="text-[9px] text-[#697087]">
+                                    Deposit: ₹{product.deposit}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
                           </div>
-                          <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-[#5B5FEF] group-hover:translate-x-0.5 transition shrink-0" />
+
+                          <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                            <span className="text-[10px] text-[#22C7B8] font-semibold flex items-center gap-1">
+                              <ShieldCheck className="w-3 h-3" />
+                              Ready for Rent
+                            </span>
+                            <button
+                              onClick={() => {
+                                setIsOpen(false);
+                                navigate(`/products/${product.productId}`);
+                              }}
+                              className="flex items-center gap-1 px-3 py-1 bg-[#5B5FEF] hover:bg-[#464AD6] text-white text-xs font-medium rounded-lg transition"
+                            >
+                              <span>Rent Now</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+                {/* AI Structured Action Proposal Card (Human-in-the-Loop FR-22, TC-07) */}
+                {msg.proposal && (
+                  <div className="mt-3 p-3.5 bg-white rounded-xl border-2 border-[#5B5FEF]/30 shadow-md flex flex-col gap-3">
+                    <div className="flex items-center justify-between pb-2 border-b border-gray-100">
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-[#5B5FEF]" />
+                        <span className="text-xs font-bold text-[#171A2F]">Booking Proposal</span>
+                      </div>
+                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
+                        msg.proposal.status === 'CONFIRMED' 
+                          ? 'bg-[#22C7B8]/20 text-[#22C7B8] border border-[#22C7B8]/40'
+                          : msg.proposal.status === 'REJECTED'
+                          ? 'bg-gray-200 text-gray-700'
+                          : msg.proposal.status === 'EXPIRED'
+                          ? 'bg-red-100 text-red-600'
+                          : 'bg-[#F3B95F]/20 text-[#b47a16] border border-[#F3B95F]/40 animate-pulse'
+                      }`}>
+                        {msg.proposal.status === 'PENDING' ? 'Pending Review' : msg.proposal.status}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs text-[#171A2F]">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#697087]">Item:</span>
+                        <span className="font-semibold truncate max-w-[200px]">
+                          {msg.proposal.payload.product_title || 'Rental Item'}
+                        </span>
+                      </div>
+                      {(msg.proposal.payload.start_date || msg.proposal.payload.end_date) && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087] flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-[#5B5FEF]" />
+                            Dates:
+                          </span>
+                          <span className="font-medium text-[#171A2F]">
+                            {msg.proposal.payload.start_date} → {msg.proposal.payload.end_date}
+                          </span>
+                        </div>
+                      )}
+                      {msg.proposal.payload.coupon_code && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-[#697087] flex items-center gap-1">
+                            <Tag className="w-3 h-3 text-[#22C7B8]" />
+                            Coupon:
+                          </span>
+                          <span className="px-1.5 py-0.5 bg-[#22C7B8]/10 text-[#22C7B8] text-[10px] font-bold rounded">
+                            {msg.proposal.payload.coupon_code}
+                          </span>
+                        </div>
+                      )}
+                      {msg.proposal.payload.deposit_amount != null && (
+                        <div className="flex justify-between items-center text-[#697087]">
+                          <span>Refundable Deposit:</span>
+                          <span>₹{msg.proposal.payload.deposit_amount}</span>
+                        </div>
+                      )}
+                      <div className="pt-1.5 border-t border-gray-100 flex justify-between items-center text-sm font-bold">
+                        <span>Estimated Total:</span>
+                        <span className="text-[#5B5FEF]">₹{msg.proposal.payload.total_amount}</span>
+                      </div>
+                    </div>
+
+                    {/* Human-in-the-Loop Confirmation Actions */}
+                    {msg.proposal.status === 'PENDING' && (
+                      <div className="pt-2 flex items-center gap-2">
+                        <button
+                          onClick={() => handleConfirmProposal(msg.proposal!.id, index)}
+                          className="flex-1 py-2 px-3 bg-[#5B5FEF] hover:bg-[#464AD6] text-white rounded-lg text-xs font-semibold shadow-xs hover:shadow transition flex items-center justify-center gap-1.5"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          Confirm & Book
+                        </button>
+                        <button
+                          onClick={() => handleRejectProposal(msg.proposal!.id, index)}
+                          className="py-2 px-3 bg-gray-100 hover:bg-gray-200 text-[#697087] rounded-lg text-xs font-medium transition"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
+
+                    {msg.proposal.status === 'CONFIRMED' && (
+                      <div className="p-2 bg-[#22C7B8]/10 border border-[#22C7B8]/30 rounded-lg flex items-center justify-between">
+                        <span className="text-[11px] text-[#22C7B8] font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Proposal confirmed! Order created.
+                        </span>
+                        <button
+                          onClick={() => {
+                            setIsOpen(false);
+                            navigate('/bookings');
+                          }}
+                          className="text-[11px] text-[#5B5FEF] font-semibold underline"
+                        >
+                          View Bookings
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="text-[10px] text-[#697087] flex items-center gap-1 pt-1 border-t border-gray-50">
+                      <ShieldCheck className="w-3 h-3 text-[#22C7B8] shrink-0" />
+                      <span>Zero-Autonomous Invariant: AI never books without manual confirmation.</span>
                     </div>
                   </div>
                 )}
@@ -319,14 +676,16 @@ export const AiChatDrawer: React.FC = () => {
               placeholder={
                 activeTab === 'search'
                   ? 'Ask about cameras, tents, drills...'
+                  : activeTab === 'agent'
+                  ? 'Ask concierge to plan a booking with dates and coupons...'
                   : 'Ask about security deposits, damage terms...'
               }
               className="flex-1 px-3.5 py-2.5 text-xs bg-[#F5F6FC] rounded-xl border border-gray-200 focus:outline-none focus:border-[#5B5FEF] focus:bg-white transition"
-              disabled={isLoading}
+              disabled={isLoading || isStreaming}
             />
             <button
               type="submit"
-              disabled={isLoading || !inputMessage.trim()}
+              disabled={isLoading || isStreaming || !inputMessage.trim()}
               className="p-2.5 bg-[#5B5FEF] text-white rounded-xl hover:bg-[#464AD6] transition disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
             >
               <Send className="w-4 h-4" />

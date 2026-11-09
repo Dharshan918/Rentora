@@ -25,7 +25,8 @@ import {
   AiChatResponse,
   PolicyRagRequest,
   PolicyRagResponse,
-  AiRecommendationResponse
+  AiRecommendationResponse,
+  AiFeedbackRequest
 } from '../types/ai';
 import { CmsHomeResponse, CmsCity } from '../types/cms';
 import { LocationResolveResponse } from '../types/location';
@@ -412,10 +413,111 @@ class ApiService {
     });
   }
 
+  async sendAiFeedback(data: AiFeedbackRequest): Promise<{ feedbackId: string; status: string }> {
+    return this.request<{ feedbackId: string; status: string }>('/ai/feedback', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async streamAiChat(
+    data: AiChatRequest,
+    onToken: (token: string) => void,
+    onDone: (metadata: { messageId?: string; grounded?: boolean; products?: any[] }) => void,
+    onError: (err: any) => void
+  ): Promise<void> {
+    try {
+      const response = await fetch(`${API_BASE}/ai/chat/stream`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {}),
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error(`Streaming failed with status ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        let currentEvent = 'message';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (trimmed.startsWith('event:')) {
+            currentEvent = trimmed.replace('event:', '').trim();
+          } else if (trimmed.startsWith('data:')) {
+            const rawData = trimmed.replace('data:', '').trim();
+            if (rawData === '[DONE]') {
+              continue;
+            }
+            try {
+              const parsed = JSON.parse(rawData);
+              if (currentEvent === 'token' || parsed.text || parsed.token) {
+                onToken(parsed.text || parsed.token || '');
+              } else if (currentEvent === 'done' || parsed.done) {
+                onDone({
+                  messageId: parsed.message_id || parsed.messageId,
+                  grounded: parsed.grounded !== false,
+                  products: parsed.products || [],
+                });
+              }
+            } catch {
+              // Ignore partial or non-json line
+            }
+          }
+        }
+      }
+    } catch (err) {
+      onError(err);
+    }
+  }
+
   async queryPolicyHelp(data: PolicyRagRequest): Promise<PolicyRagResponse> {
     return this.request<PolicyRagResponse>('/ai/policy-help', {
       method: 'POST',
       body: JSON.stringify(data),
+    });
+  }
+
+  // AI Agent & Human-in-the-Loop Proposals (Slice 4)
+  async runAiAgent(data: { goal: string; user_id?: string; context?: Record<string, any> }): Promise<any> {
+    return this.request<any>('/ai/agent/run', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async saveAiProposal(proposal: any): Promise<any> {
+    return this.request<any>('/ai/proposals', {
+      method: 'POST',
+      body: JSON.stringify(proposal),
+    });
+  }
+
+  async getAiProposal(proposalId: string): Promise<any> {
+    return this.request<any>(`/ai/proposals/${proposalId}`);
+  }
+
+  async confirmAiProposal(proposalId: string): Promise<any> {
+    return this.request<any>(`/ai/proposals/${proposalId}/confirm`, {
+      method: 'POST',
+    });
+  }
+
+  async rejectAiProposal(proposalId: string): Promise<any> {
+    return this.request<any>(`/ai/proposals/${proposalId}/reject`, {
+      method: 'POST',
     });
   }
 
@@ -472,8 +574,8 @@ class ApiService {
   }
 
   // Mobile OTP & Google Auth (FR-24)
-  async sendOtp(phone: string, purpose = 'LOGIN'): Promise<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string }> {
-    return this.request<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string }>('/auth/otp/send', {
+  async sendOtp(phone: string, purpose = 'LOGIN'): Promise<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string; devOtp?: string }> {
+    return this.request<{ phone: string; cooldownSeconds: number; expiresAt: string; message: string; devOtp?: string }>('/auth/otp/send', {
       method: 'POST',
       body: JSON.stringify({ phone, purpose }),
     });
