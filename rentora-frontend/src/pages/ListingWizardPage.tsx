@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Category, ProductCondition, ProductDetail, ProductImage } from '../types/product';
 import { api } from '../services/api';
+import { FEATURES } from '../config/features';
 import { 
   Check, 
   Upload, 
@@ -267,10 +268,12 @@ export const ListingWizardPage: React.FC = () => {
           </div>
           
           {/* AI Co-Pilot Placeholder Badge */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-rentora-indigo/10 border border-rentora-indigo/20 text-xs font-semibold text-rentora-indigo">
-            <Bot className="w-4 h-4 text-rentora-teal" />
-            <span>AI Draft Co-Pilot (Unlocks in Phase 4)</span>
-          </div>
+          {FEATURES.AI_ENABLED && (
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-rentora-indigo/10 border border-rentora-indigo/20 text-xs font-semibold text-rentora-indigo">
+              <Bot className="w-4 h-4 text-rentora-teal" />
+              <span>AI Draft Co-Pilot (Unlocks in Phase 4)</span>
+            </div>
+          )}
         </div>
 
         {/* Stepper Bar */}
@@ -307,6 +310,7 @@ export const ListingWizardPage: React.FC = () => {
             <h2 className="text-lg font-bold text-rentora-midnight">Step 1: Basic Information</h2>
 
             {/* AI Auto-Draft Assistant Box (FR-16, UC-11) */}
+            {FEATURES.AI_ENABLED && (
             <div className="p-4 bg-gradient-to-r from-[#5B5FEF]/5 via-[#22C7B8]/5 to-transparent rounded-2xl border border-[#5B5FEF]/20 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -436,6 +440,7 @@ export const ListingWizardPage: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold uppercase text-rentora-midnight mb-1.5">
@@ -566,7 +571,7 @@ export const ListingWizardPage: React.FC = () => {
             <h2 className="text-lg font-bold text-rentora-midnight">Step 3: Pricing & Rental Terms</h2>
 
             {/* AI Competitive Pricing Widget (FR-19) */}
-            {pricingGuidance && (
+            {FEATURES.AI_ENABLED && pricingGuidance && (
               <div className="p-4 bg-gradient-to-br from-[#5B5FEF]/5 via-[#22C7B8]/5 to-transparent rounded-2xl border border-[#5B5FEF]/20 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">

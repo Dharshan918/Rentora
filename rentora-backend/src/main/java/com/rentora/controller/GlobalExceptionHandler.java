@@ -2,6 +2,7 @@ package com.rentora.controller;
 
 import com.rentora.dto.ApiErrorResponse;
 import com.rentora.dto.FieldErrorItem;
+import com.rentora.exception.ConflictException;
 import com.rentora.exception.DuplicateEmailException;
 import com.rentora.exception.InvalidTokenException;
 import com.rentora.exception.PolicyViolationException;
@@ -79,6 +80,16 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleDuplicateEmail(DuplicateEmailException ex) {
         ApiErrorResponse response = new ApiErrorResponse(
                 "AUTH_DUPLICATE_EMAIL",
+                ex.getMessage(),
+                getTraceId()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflict(ConflictException ex) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                "CONFLICT",
                 ex.getMessage(),
                 getTraceId()
         );

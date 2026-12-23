@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLocationContext } from '../../context/LocationContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { SearchOverlay } from '../search/SearchOverlay';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { 
   Sparkles, 
   User as UserIcon, 
@@ -227,6 +228,9 @@ export const Navbar: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* Notification Center Popover (FR-15) */}
+                  <NotificationBell />
 
                   {/* Profile Link */}
                   <Link

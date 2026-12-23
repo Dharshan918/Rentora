@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Shield, HeartHandshake, Leaf, Download, MapPin } from 'lucide-react';
 import { useLocationContext } from '../../context/LocationContext';
+import { FEATURES } from '../../config/features';
 
 export const Footer: React.FC = () => {
   const { cities } = useLocationContext();
@@ -45,7 +46,9 @@ export const Footer: React.FC = () => {
               <span className="text-xl font-bold tracking-tight">Rentora</span>
             </Link>
             <p className="text-sm text-rentora-slate leading-relaxed max-w-sm">
-              Next-generation AI-assisted peer-to-peer rental marketplace. Access premium equipment, save up to 90% of buying costs, and earn passive income safely with verified escrow security deposits.
+              {FEATURES.AI_ENABLED
+                ? 'Next-generation AI-assisted peer-to-peer rental marketplace. Access premium equipment, save up to 90% of buying costs, and earn passive income safely with verified escrow security deposits.'
+                : 'Next-generation peer-to-peer rental marketplace. Access premium equipment, save up to 90% of buying costs, and earn passive income safely with verified escrow security deposits.'}
             </p>
 
             {/* PWA Install Button (FR-26) */}

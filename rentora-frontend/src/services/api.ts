@@ -31,6 +31,16 @@ import {
 import { CmsHomeResponse, CmsCity } from '../types/cms';
 import { LocationResolveResponse } from '../types/location';
 import { Order } from '../types/order';
+import { 
+  Review, 
+  ReviewCreateRequest, 
+  ProductRatingSummary, 
+  Dispute, 
+  DisputeCreateRequest, 
+  DisputeResolveRequest, 
+  NotificationItem, 
+  PlatformMetrics 
+} from '../types/trust';
 
 const API_BASE = '/api/v1';
 
@@ -771,6 +781,80 @@ class ApiService {
     if (productId) query.set('productId', productId);
     if (city) query.set('city', city);
     return this.request<any>(`/waitlist/status?${query.toString()}`);
+  }
+
+  // Phase 6: Reviews & Ratings (FR-13, UC-12)
+  async submitReview(data: ReviewCreateRequest): Promise<Review> {
+    return this.request<Review>('/reviews', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getProductReviews(productId: string): Promise<Review[]> {
+    return this.request<Review[]>(`/reviews/products/${productId}`);
+  }
+
+  async getProductReviewSummary(productId: string): Promise<ProductRatingSummary> {
+    return this.request<ProductRatingSummary>(`/reviews/products/${productId}/summary`);
+  }
+
+  async getUserReviews(userId: string): Promise<Review[]> {
+    return this.request<Review[]>(`/reviews/users/${userId}`);
+  }
+
+  // Phase 6: Disputes (FR-14, UC-13)
+  async openDispute(data: DisputeCreateRequest): Promise<Dispute> {
+    return this.request<Dispute>('/disputes', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getMyDisputes(): Promise<Dispute[]> {
+    return this.request<Dispute[]>('/disputes/me');
+  }
+
+  async getDispute(id: string): Promise<Dispute> {
+    return this.request<Dispute>(`/disputes/${id}`);
+  }
+
+  async getAdminDisputes(status?: string): Promise<Dispute[]> {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<Dispute[]>(`/admin/disputes${qs}`);
+  }
+
+  async resolveDispute(id: string, data: DisputeResolveRequest): Promise<Dispute> {
+    return this.request<Dispute>(`/admin/disputes/${id}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  // Phase 6: Notifications Center (FR-15, UC-10)
+  async getNotifications(): Promise<NotificationItem[]> {
+    return this.request<NotificationItem[]>('/notifications');
+  }
+
+  async getUnreadNotificationCount(): Promise<{ unreadCount: number }> {
+    return this.request<{ unreadCount: number }>('/notifications/unread-count');
+  }
+
+  async markNotificationAsRead(id: string): Promise<NotificationItem> {
+    return this.request<NotificationItem>(`/notifications/${id}/read`, {
+      method: 'PATCH',
+    });
+  }
+
+  async markAllNotificationsAsRead(): Promise<{ updatedCount: number }> {
+    return this.request<{ updatedCount: number }>('/notifications/read-all', {
+      method: 'POST',
+    });
+  }
+
+  // Phase 6: Admin Dashboard Metrics (FR-21)
+  async getAdminMetrics(): Promise<PlatformMetrics> {
+    return this.request<PlatformMetrics>('/admin/metrics');
   }
 }
 

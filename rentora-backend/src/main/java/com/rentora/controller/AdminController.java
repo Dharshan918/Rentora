@@ -17,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -29,10 +30,18 @@ public class AdminController {
 
     private final ProductModerationService moderationService;
     private final CategoryService categoryService;
+    private final com.rentora.service.DisputeService disputeService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    public AdminController(ProductModerationService moderationService, CategoryService categoryService) {
+    public AdminController(
+            ProductModerationService moderationService,
+            CategoryService categoryService,
+            com.rentora.service.DisputeService disputeService,
+            org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
         this.moderationService = moderationService;
         this.categoryService = categoryService;
+        this.disputeService = disputeService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @GetMapping("/reports")
@@ -77,5 +86,41 @@ public class AdminController {
             @Valid @RequestBody CategoryCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(categoryService.createCategory(request, principal.getUserId()));
+    }
+
+    @GetMapping("/disputes")
+    @Operation(summary = "Get all platform disputes (Admin only)")
+    public ResponseEntity<List<com.rentora.dto.DisputeDto>> getAllDisputes(
+            @RequestParam(required = false) String status) {
+        return ResponseEntity.ok(disputeService.getAllDisputesAdmin(status));
+    }
+
+    @PostMapping("/disputes/{id}/resolve")
+    @Operation(summary = "Resolve or dismiss a dispute with deposit adjustments (Admin only)")
+    public ResponseEntity<com.rentora.dto.DisputeDto> resolveDispute(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody com.rentora.dto.DisputeResolveRequest request) {
+        return ResponseEntity.ok(disputeService.resolveDispute(principal.getUserId(), id, request));
+    }
+
+    @GetMapping("/metrics")
+    @Operation(summary = "Get platform overview operational metrics (Admin only)")
+    public ResponseEntity<Map<String, Object>> getPlatformMetrics() {
+        Long totalUsers = jdbcTemplate.queryForObject("SELECT count(*) FROM users", Long.class);
+        Long activeListings = jdbcTemplate.queryForObject("SELECT count(*) FROM products WHERE status = 'ACTIVE'", Long.class);
+        Long pendingListings = jdbcTemplate.queryForObject("SELECT count(*) FROM products WHERE status = 'PENDING_REVIEW'", Long.class);
+        Long totalBookings = jdbcTemplate.queryForObject("SELECT count(*) FROM bookings", Long.class);
+        Long activeDisputes = jdbcTemplate.queryForObject("SELECT count(*) FROM disputes WHERE status IN ('OPEN', 'UNDER_REVIEW', 'PROPOSED')", Long.class);
+        Double totalGmv = jdbcTemplate.queryForObject("SELECT COALESCE(SUM(total), 0) FROM bookings WHERE status IN ('PAID', 'ACTIVE', 'COMPLETED')", Double.class);
+
+        return ResponseEntity.ok(Map.of(
+                "totalUsers", totalUsers != null ? totalUsers : 0L,
+                "activeListings", activeListings != null ? activeListings : 0L,
+                "pendingListings", pendingListings != null ? pendingListings : 0L,
+                "totalBookings", totalBookings != null ? totalBookings : 0L,
+                "activeDisputes", activeDisputes != null ? activeDisputes : 0L,
+                "totalGmv", totalGmv != null ? totalGmv : 0.0
+        ));
     }
 }

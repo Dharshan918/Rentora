@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FEATURES } from '../config/features';
 import { 
   HelpCircle, 
   Search, 
@@ -191,7 +192,9 @@ export const HelpCenterPage: React.FC = () => {
             <HelpCircle className="w-8 h-8 text-rentora-slate mx-auto" />
             <h4 className="font-bold text-sm text-rentora-midnight">No matching questions found</h4>
             <p className="text-xs text-rentora-slate">
-              Try searching different keywords or ask our AI policy assistant in the bottom drawer.
+              {FEATURES.AI_ENABLED
+                ? 'Try searching different keywords or ask our AI policy assistant in the bottom drawer.'
+                : 'Try searching different keywords or contact our support team below.'}
             </p>
           </div>
         ) : (
@@ -226,7 +229,7 @@ export const HelpCenterPage: React.FC = () => {
       </div>
 
       {/* Direct Support Channels (FR-37) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl mx-auto pt-4">
+      <div className={`grid grid-cols-1 ${FEATURES.AI_ENABLED ? 'md:grid-cols-3 max-w-4xl' : 'md:grid-cols-2 max-w-3xl'} gap-5 mx-auto pt-4`}>
         {/* Channel 1: WhatsApp Support */}
         <a
           href="https://wa.me/919876543210?text=Hi%20Rentora%20Support,%20I%20have%20a%20question%20about%20my%20rental"
@@ -250,21 +253,23 @@ export const HelpCenterPage: React.FC = () => {
         </a>
 
         {/* Channel 2: AI Policy Assistant (RAG) */}
-        <div className="card p-5 border-gray-200 hover:border-rentora-indigo/50 hover:shadow-md transition-all group flex flex-col justify-between">
-          <div className="space-y-2">
-            <div className="w-10 h-10 rounded-xl bg-rentora-indigo/10 text-rentora-indigo flex items-center justify-center group-hover:scale-105 transition-transform">
-              <ShieldCheck className="w-5 h-5" />
+        {FEATURES.AI_ENABLED && (
+          <div className="card p-5 border-gray-200 hover:border-rentora-indigo/50 hover:shadow-md transition-all group flex flex-col justify-between">
+            <div className="space-y-2">
+              <div className="w-10 h-10 rounded-xl bg-rentora-indigo/10 text-rentora-indigo flex items-center justify-center group-hover:scale-105 transition-transform">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <h4 className="text-sm font-bold text-rentora-midnight">AI Policy Assistant</h4>
+              <p className="text-xs text-rentora-slate">
+                Ask our AI assistant in the bottom drawer for instant policy lookups and dispute rules.
+              </p>
             </div>
-            <h4 className="text-sm font-bold text-rentora-midnight">AI Policy Assistant</h4>
-            <p className="text-xs text-rentora-slate">
-              Ask our AI assistant in the bottom drawer for instant policy lookups and dispute rules.
-            </p>
+            <span className="text-xs font-bold text-rentora-indigo flex items-center gap-1 pt-3">
+              <span>Always Available 24/7</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
           </div>
-          <span className="text-xs font-bold text-rentora-indigo flex items-center gap-1 pt-3">
-            <span>Always Available 24/7</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </span>
-        </div>
+        )}
 
         {/* Channel 3: Email Support */}
         <a

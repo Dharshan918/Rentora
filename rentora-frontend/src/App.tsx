@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { FEATURES } from './config/features';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LocationProvider } from './context/LocationContext';
 import { WishlistProvider } from './context/WishlistContext';
@@ -57,6 +58,12 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole?: strin
 };
 
 export const AppContent: React.FC = () => {
+  useEffect(() => {
+    document.title = FEATURES.AI_ENABLED
+      ? 'Rentora — AI-Powered Peer-to-Peer Rental Marketplace'
+      : 'Rentora — Peer-to-Peer Rental Marketplace';
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-rentora-cloud">
       <Navbar />
@@ -159,7 +166,7 @@ export const AppContent: React.FC = () => {
       </main>
       
       {/* AI Assistant Drawer (bottom-right) */}
-      <AiChatDrawer />
+      {FEATURES.AI_ENABLED && <AiChatDrawer />}
 
       {/* Floating WhatsApp Customer Support Pill (bottom-left, FR-37) */}
       <SupportChatPill />

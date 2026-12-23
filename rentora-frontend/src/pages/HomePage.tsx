@@ -38,6 +38,7 @@ import { api } from '../services/api';
 import { ProductSummary } from '../types/product';
 import { CmsHomeResponse } from '../types/cms';
 import { ProductCard } from '../components/marketplace/ProductCard';
+import { FEATURES } from '../config/features';
 
 export const HomePage: React.FC = () => {
   const { selectedCity } = useLocationContext();
@@ -538,7 +539,9 @@ export const HomePage: React.FC = () => {
                       </button>
                       {isOpen && (
                         <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-rentora-slate leading-relaxed border-t border-gray-50">
-                          {faq.answer}
+                          {FEATURES.AI_ENABLED
+                            ? faq.answer
+                            : faq.answer.replace(' (or let our Gemini AI draft it from bullet points)', '')}
                         </div>
                       )}
                     </div>
